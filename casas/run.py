@@ -1,0 +1,101 @@
+"""Execução completa: recolhe, guarda, analisa e gera a página.
+
+Uso:  python -m casas.run [--fontes imovirtual,olx] [--sem-detalhes] [--so-pagina]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import traceback
+from pathlib import Path
+
+import yaml
+
+from . import analysis, site
+from .db import DB, now
+from .http import Fetcher
+from .models import Listing
+from .sources import ALL
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> dict:
+    rc = cfg["recolha"]
+    f = Fetcher(rc["pausa_segundos"])
+    found = mod.search(f, cfg)
+    stats = {"encontrados": len(found), "novos": 0, "precos": 0, "retirados": 0, "detalhes": 0}
+    budget = rc["detalhes_por_execucao"]
+    seen = set()
+    for l in found:
+        seen.add(l.source_id)
+        row = db.get(l.source, l.source_id)
+        if row is not None:
+            old = Listing(**json.loads(row["data"]))
+            if old.has_details:
+                old.price, old.url = l.price or old.price, l.url or old.url
+                l = old
+        if not l.has_details and fetch_details and budget > 0:
+            budget -= 1
+            try:
+                full = mod.details(f, l)
+            except Exception as e:  # um anúncio estranho não pode parar a recolha
+                print(f"  aviso: detalhes de {l.url}: {e}", file=sys.stderr)
+                full = l
+            if full is None:
+                if row is not None:
+                    db.set_removed(l.source, l.source_id, ts)
+                continue
+            l = full
+            stats["detalhes"] += 1
+        change = db.upsert(l, ts)
+        stats["novos"] += change == "novo"
+        stats["precos"] += change == "preco"
+    if not getattr(mod, "PARTIAL", False) and not getattr(mod, "LAST_INCOMPLETE", False) and found:
+        stats["retirados"] = db.mark_missing(name, seen, ts, rc["faltas_para_retirado"])
+    db.commit()
+    return stats
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fontes", help="lista separada por vírgulas (por omissão: as ativas no config)")
+    ap.add_argument("--sem-detalhes", action="store_true", help="não abrir as fichas dos anúncios")
+    ap.add_argument("--max-detalhes", type=int, help="limite de fichas abertas por site nesta execução")
+    ap.add_argument("--so-pagina", action="store_true", help="não recolher; só refazer a página")
+    ap.add_argument("--db", default=str(ROOT / "data" / "casas.sqlite"))
+    args = ap.parse_args(argv)
+
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
+    if args.max_detalhes is not None:
+        cfg["recolha"]["detalhes_por_execucao"] = args.max_detalhes
+    db = DB(args.db)
+    ts = now()
+    names = args.fontes.split(",") if args.fontes else [n for n, on in cfg["fontes"].items() if on]
+    report = {}
+    if not args.so_pagina:
+        for name in names:
+            print(f"== {name}")
+            try:
+                st = collect(db, name, ALL[name], cfg, not args.sem_detalhes, ts)
+                db.log_run(ts, name, True, st["encontrados"], st["novos"])
+                report[name] = {"ok": True, **st}
+                print("  ", st)
+            except Exception as e:
+                traceback.print_exc()
+                db.log_run(ts, name, False, 0, 0, str(e)[:500])
+                report[name] = {"ok": False, "erro": str(e)[:300]}
+        db.commit()
+
+    props = analysis.build(db.all(), db.history(), cfg)
+    out = site.build(props, report, cfg, ts, ROOT / "site")
+    print(f"Página gerada: {out}  ({len(props)} imóveis, {sum(not p['rejeitado'] and p['status']=='ativo' for p in props)} aprovados)")
+    failed = [n for n, r in report.items() if not r["ok"]]
+    if failed and os.environ.get("CI"):
+        print("Fontes com erro:", failed, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

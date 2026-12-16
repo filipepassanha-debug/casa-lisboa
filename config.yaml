@@ -1,0 +1,45 @@
+# Critérios de pesquisa e pontuação. Edita à vontade: tudo o que a ferramenta decide vem daqui.
+
+pesquisa:
+  preco_max: 400000          # orçamento
+  margem_negociacao: 0.05    # recolhe até preco_max * (1 + margem), para apanhar casas que podem baixar
+  quartos_min: 2
+  quartos_max: 4
+  # Caixa à volta do concelho de Lisboa (lat/lon). Anúncios fora disto são ignorados.
+  bbox: {lat_min: 38.690, lat_max: 38.800, lon_min: -9.235, lon_max: -9.085}
+
+referencias:
+  marques: {lat: 38.7253, lon: -9.1500}
+  velocidade_a_pe_m_por_min: 80     # ~4,8 km/h
+  fator_desvio_ruas: 1.3            # distância a pé ≈ linha reta × 1,3 (Lisboa tem colinas: valor aproximado)
+
+exclusoes:
+  metro_max_min: 10                 # mais de 10 min a pé do metro...
+  zona_central_km: 2.0              # ...só é aceite se estiver a menos de 2 km do Marquês (exceção "muito central")
+  andar_max_sem_elevador: 1         # 2.º sem elevador = exceção com aviso; 3.º ou acima = rejeitado
+  andar_excecao_sem_elevador: 2
+  estacoes_planeadas_contam: false  # estações em obra não contam para a regra dos 10 min (mas aparecem na ficha)
+
+# Pesos da pontuação (somam 100)
+pesos:
+  metro: 22
+  marques: 18
+  casas_de_banho: 18
+  elevador_andar: 10
+  preco_m2: 17
+  oportunidade: 15
+
+oportunidade:
+  palavras: ["urgente", "venda rápida", "oportunidade", "emigração", "motivo de mudança", "abaixo do valor",
+             "urgent", "quick sale", "must sell", "relocating", "below market", "price reduced"]
+
+recolha:
+  pausa_segundos: 1.5        # entre pedidos ao mesmo site
+  detalhes_por_execucao: 400 # máximo de fichas de anúncio novas abertas por execução, por site
+  faltas_para_retirado: 2    # execuções seguidas sem ver o anúncio até o marcar como retirado
+
+fontes:
+  imovirtual: true
+  casasapo: true
+  olx: true
+  idealista: false   # precisa de credenciais da API oficial (gratuita): IDEALISTA_API_KEY e IDEALISTA_API_SECRET

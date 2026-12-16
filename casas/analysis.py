@@ -1,0 +1,266 @@
+"""Junta anúncios repetidos num só imóvel, aplica exclusões e calcula a pontuação."""
+from __future__ import annotations
+
+import json
+import statistics
+from datetime import datetime, timezone
+from pathlib import Path
+
+import yaml
+
+from . import geo, textinfo
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+
+
+def _clamp(x, lo=0.0, hi=1.0):
+    return max(lo, min(hi, x))
+
+
+def _lin(x, good, bad):
+    """1 quando x <= good, 0 quando x >= bad (ou ao contrário se good > bad)."""
+    if good == bad:
+        return 1.0
+    return _clamp((bad - x) / (bad - good))
+
+
+# ---------- junção de repetidos ----------
+
+def _same_property(a: dict, b: dict) -> bool:
+    if a["source"] == b["source"]:
+        return False
+    if None in (a["lat"], b["lat"]):
+        return False
+    if a["rooms"] is not None and b["rooms"] is not None and a["rooms"] != b["rooms"]:
+        return False
+    if a["floor"] is not None and b["floor"] is not None and a["floor"] != b["floor"]:
+        return False
+    tol = 150 if (a["location_precise"] and b["location_precise"]) else 600
+    if geo.haversine_m(a["lat"], a["lon"], b["lat"], b["lon"]) > tol:
+        return False
+    if not (a["area"] and b["area"]):
+        return False
+    if abs(a["area"] - b["area"]) / max(a["area"], b["area"]) > 0.06:
+        return False
+    if a["price"] and b["price"] and abs(a["price"] - b["price"]) / max(a["price"], b["price"]) > 0.12:
+        return False
+    return True
+
+
+def group(listings: list[dict]) -> list[list[dict]]:
+    parent = list(range(len(listings)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(len(listings)):
+        for j in range(i + 1, len(listings)):
+            if _same_property(listings[i], listings[j]):
+                parent[find(i)] = find(j)
+    groups: dict[int, list] = {}
+    for i, l in enumerate(listings):
+        groups.setdefault(find(i), []).append(l)
+    return list(groups.values())
+
+
+# ---------- fusão e pontuação ----------
+
+def _first(values):
+    return next((v for v in values if v is not None and v != ""), None)
+
+
+def merge(group: list[dict]) -> dict:
+    act = [l for l in group if l["status"] == "ativo"] or group
+    act.sort(key=lambda l: (not l["has_details"], l["price"] or 10**9))
+    precise = [l for l in act if l["location_precise"] and l["lat"]] or act
+    desc = max((l["description"] for l in act), key=len, default="")
+    p = {
+        "id": min(f"{l['source']}:{l['source_id']}" for l in group),
+        "title": act[0]["title"],
+        "price": min((l["price"] for l in act if l["price"]), default=None),
+        "area": _first(l["area"] for l in act),
+        "rooms": _first(l["rooms"] for l in act),
+        "bathrooms": _first(l["bathrooms"] for l in act),
+        "floor": _first(l["floor"] for l in act),
+        "lift": _first(l["lift"] for l in act),
+        "lat": precise[0]["lat"], "lon": precise[0]["lon"],
+        "location_precise": precise[0]["location_precise"],
+        "parish": _first(l["parish"] for l in act) or "",
+        "seller_type": "particular" if any(l["seller_type"] == "particular" for l in act) else
+                       _first(l["seller_type"] for l in act) or "",
+        "agency": _first(l["agency"] for l in act) or "",
+        "description": desc,
+        "photos": next((l["photos"] for l in act if len(l["photos"]) > 1), act[0]["photos"]),
+        "floor_plan": any(l["floor_plan"] for l in act),
+        "status": "ativo" if any(l["status"] == "ativo" for l in group) else "retirado",
+        "removed_at": max((l["removed_at"] or "" for l in group), default="") or None,
+        "first_seen": min(l["first_seen"] for l in group),
+        "published_at": min((l["published_at"] for l in group if l["published_at"]), default=""),
+        "anuncios": [{"source": l["source"], "url": l["url"], "price": l["price"], "status": l["status"],
+                      "history": l["history"]} for l in sorted(group, key=lambda x: x["source"])],
+    }
+    text = p["title"] + "\n" + desc
+    if p["bathrooms"] is None:
+        p["bathrooms"] = textinfo.bathrooms(text)
+    if p["lift"] is None:
+        p["lift"] = textinfo.lift(text)
+    if p["floor"] is None:
+        p["floor"] = textinfo.floor(text)
+    p["suite"] = textinfo.has_suite(text)
+    p["space_for_bathroom"] = textinfo.space_for_bathroom(text)
+    p["interior_warning"] = textinfo.interior_room_warning(text)
+    p["language"] = textinfo.language(desc) if desc else "pt"
+    # descidas de preço (em qualquer site)
+    drops, max_price = 0, None
+    for a in p["anuncios"]:
+        prices = [pr for _, pr in a["history"] if pr]
+        if prices:
+            max_price = max(max_price or 0, max(prices))
+            drops += sum(1 for x, y in zip(prices, prices[1:]) if y < x)
+    p["price_drops"] = drops
+    p["price_max_seen"] = max_price
+    return p
+
+
+def _zones():
+    return yaml.safe_load((DATA / "zonas.yaml").read_text())["zonas"]
+
+
+def score(p: dict, cfg: dict) -> dict:
+    ex, w, ref = cfg["exclusoes"], cfg["pesos"], cfg["referencias"]
+    reasons, warnings, parts = [], [], {}
+
+    # Metro
+    st, d = geo.nearest_station(p["lat"], p["lon"], include_planned=ex["estacoes_planeadas_contam"])
+    stp, dp = geo.nearest_station(p["lat"], p["lon"], include_planned=True)
+    metro_min = geo.walk_minutes(d, cfg)
+    p["metro"] = {"estacao": st["name"], "minutos": round(metro_min, 1)}
+    if stp and stp["name"] != st["name"] and geo.walk_minutes(dp, cfg) < metro_min:
+        p["metro_futuro"] = {"estacao": stp["name"], "minutos": round(geo.walk_minutes(dp, cfg), 1)}
+    dm = geo.haversine_m(p["lat"], p["lon"], ref["marques"]["lat"], ref["marques"]["lon"]) / 1000
+    p["marques_km"] = round(dm, 2)
+
+    if metro_min > ex["metro_max_min"]:
+        if dm > ex["zona_central_km"]:
+            reasons.append(f"{metro_min:.0f} min a pé do metro e a {dm:.1f} km do Marquês")
+        else:
+            warnings.append(f"Metro a {metro_min:.0f} min, mas muito central (exceção: confirmar Carris)")
+    fora = textinfo.outside_lisbon(p["title"], p["description"])
+    if fora:
+        reasons.append(f"Anúncio indica {fora} (fora de Lisboa)")
+    if not p["location_precise"]:
+        warnings.append("Localização aproximada: confirmar morada")
+
+    # Tipologia
+    if p["rooms"] is not None and p["rooms"] < cfg["pesquisa"]["quartos_min"]:
+        reasons.append(f"T{p['rooms']}")
+    if p["interior_warning"]:
+        warnings.append("Texto sugere quarto interior/sem janela: ver planta")
+    if not p["floor_plan"]:
+        warnings.append("Sem planta no anúncio")
+
+    # Elevador
+    fl, lift = p["floor"], p["lift"]
+    if fl is not None and fl > ex["andar_excecao_sem_elevador"] and lift is False:
+        reasons.append(f"{fl}.º andar sem elevador")
+    elif fl is not None and fl == ex["andar_excecao_sem_elevador"] and lift is False:
+        warnings.append("2.º andar sem elevador: só se for mesmo excecional")
+    elif fl is not None and fl >= 2 and lift is None:
+        warnings.append("Elevador não indicado: confirmar")
+
+    # Preço
+    pmax = cfg["pesquisa"]["preco_max"]
+    if p["price"] and p["price"] > pmax * (1 + cfg["pesquisa"]["margem_negociacao"]):
+        reasons.append("acima do orçamento")
+    elif p["price"] and p["price"] > pmax:
+        warnings.append(f"Acima de {pmax // 1000} mil € (precisa de negociação)")
+
+    # Zona
+    for z in _zones():
+        if geo.haversine_m(p["lat"], p["lon"], z["lat"], z["lon"]) <= z["raio_m"]:
+            (reasons if z["nivel"] == "evitar" else warnings).append(f"Zona: {z['nome']}")
+
+    # ---- pontuação ----
+    parts["metro"] = _lin(metro_min, 3, 15)
+    parts["marques"] = _lin(dm, 1.0, 6.0)
+    b = p["bathrooms"]
+    if b is not None and b >= 2:
+        parts["casas_de_banho"] = 1.0 if p["suite"] else 0.85
+    elif b == 1:
+        parts["casas_de_banho"] = 0.5 if p["space_for_bathroom"] else 0.2
+        warnings.append("Só 1 casa de banho" + (" (anúncio fala em espaço para 2.ª)" if p["space_for_bathroom"] else ""))
+    else:
+        parts["casas_de_banho"] = 0.6 if p["suite"] else 0.4
+    if lift:
+        parts["elevador_andar"] = 1.0
+    elif fl is not None and fl <= 1:
+        parts["elevador_andar"] = 0.7 if fl == 1 else 0.6
+    elif fl == 2 and lift is False:
+        parts["elevador_andar"] = 0.2
+    else:
+        parts["elevador_andar"] = 0.5
+    ppm2 = p["price"] / p["area"] if p["price"] and p["area"] else None
+    p["preco_m2"] = round(ppm2) if ppm2 else None
+    med = p.pop("_median", None)
+    p["mediana_zona_m2"] = round(med) if med else None
+    parts["preco_m2"] = _lin(ppm2 / med, 0.75, 1.25) if ppm2 and med else 0.5
+    opp = 0.0
+    if p["seller_type"] == "particular":
+        opp += 0.35
+    if p["language"] == "en":
+        opp += 0.2
+    if p["price_drops"] and p["price_max_seen"] and p["price"]:
+        opp += min(0.3, 0.1 + 2 * (p["price_max_seen"] - p["price"]) / p["price_max_seen"])
+    words = textinfo.opportunity_words(p["title"] + " " + p["description"], cfg["oportunidade"]["palavras"])
+    if words:
+        opp += 0.15
+    p["palavras_oportunidade"] = words
+    start = p["published_at"] or p["first_seen"]
+    try:
+        days = (datetime.now(timezone.utc) - datetime.fromisoformat(start.replace("Z", "+00:00"))).days
+    except ValueError:
+        days = None
+    p["dias_a_venda"] = days
+    if days and days > 120:
+        opp += 0.1
+    parts["oportunidade"] = _clamp(opp)
+
+    total = sum(w[k] * parts[k] for k in w)
+    if p["rooms"] and p["rooms"] >= 3:
+        total += 3
+    p["score"] = round(min(100, total), 1)
+    p["score_parts"] = {k: round(w[k] * v, 1) for k, v in parts.items()}
+    p["rejeitado"] = bool(reasons)
+    p["motivos_rejeicao"] = reasons
+    p["avisos"] = warnings
+    return p
+
+
+def build(rows, history, cfg) -> list[dict]:
+    listings = []
+    for r in rows:
+        d = json.loads(r["data"])
+        d.update(status=r["status"], removed_at=r["removed_at"], first_seen=r["first_seen"],
+                 price=r["price"] or d.get("price"), history=history.get((r["source"], r["source_id"]), []))
+        if not geo.in_bbox(d["lat"], d["lon"], cfg["pesquisa"]["bbox"]):
+            continue
+        listings.append(d)
+    # coordenadas partilhadas por vários anúncios = centro de zona genérico, não a morada
+    from collections import Counter
+    spots = Counter((round(l["lat"], 4), round(l["lon"], 4)) for l in listings)
+    for l in listings:
+        if spots[(round(l["lat"], 4), round(l["lon"], 4))] >= 3:
+            l["location_precise"] = False
+    props = [merge(g) for g in group(listings)]
+    # mediana do preço/m² dos imóveis ativos num raio de 800 m (mínimo 8), senão de toda a cidade
+    pts = [(p["lat"], p["lon"], p["price"] / p["area"]) for p in props
+           if p["status"] == "ativo" and p["price"] and p["area"] and p["area"] > 20]
+    city = statistics.median([x[2] for x in pts]) if pts else None
+    for p in props:
+        near = [v for la, lo, v in pts if abs(la - p["lat"]) < 0.008 and abs(lo - p["lon"]) < 0.01
+                and geo.haversine_m(la, lo, p["lat"], p["lon"]) <= 800]
+        p["_median"] = statistics.median(near) if len(near) >= 8 else city
+    return sorted((score(p, cfg) for p in props), key=lambda p: -p["score"])

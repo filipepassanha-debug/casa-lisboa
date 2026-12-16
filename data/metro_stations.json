@@ -1,0 +1,306 @@
+{
+ "source": "Wikidata (estações do Metro de Lisboa no concelho de Lisboa), 2026-12-16",
+ "note": "planned=true: estações em construção (linha circular / extensão da linha vermelha); contam como metro futuro",
+ "stations": [
+  {
+   "name": "Telheiras",
+   "lat": 38.75997,
+   "lon": -9.16642,
+   "planned": false
+  },
+  {
+   "name": "Colégio Militar/Luz",
+   "lat": 38.7534,
+   "lon": -9.18925,
+   "planned": false
+  },
+  {
+   "name": "Cabo Ruivo",
+   "lat": 38.76294,
+   "lon": -9.10406,
+   "planned": false
+  },
+  {
+   "name": "Rossio",
+   "lat": 38.71401,
+   "lon": -9.13799,
+   "planned": false
+  },
+  {
+   "name": "Oriente",
+   "lat": 38.76694,
+   "lon": -9.1,
+   "planned": false
+  },
+  {
+   "name": "Carnide",
+   "lat": 38.75921,
+   "lon": -9.19266,
+   "planned": false
+  },
+  {
+   "name": "Santos",
+   "lat": 38.70942,
+   "lon": -9.1537,
+   "planned": true
+  },
+  {
+   "name": "Roma",
+   "lat": 38.748452,
+   "lon": -9.141349,
+   "planned": false
+  },
+  {
+   "name": "Alvalade",
+   "lat": 38.753458,
+   "lon": -9.143883,
+   "planned": false
+  },
+  {
+   "name": "Cidade Universitária",
+   "lat": 38.7517832,
+   "lon": -9.1589828,
+   "planned": false
+  },
+  {
+   "name": "Entre Campos",
+   "lat": 38.74703,
+   "lon": -9.14819,
+   "planned": false
+  },
+  {
+   "name": "Infante Santo",
+   "lat": 38.710481,
+   "lon": -9.166256,
+   "planned": true
+  },
+  {
+   "name": "Estrela",
+   "lat": 38.71339,
+   "lon": -9.15921,
+   "planned": true
+  },
+  {
+   "name": "Alameda",
+   "lat": 38.73639,
+   "lon": -9.13389,
+   "planned": false
+  },
+  {
+   "name": "Saldanha",
+   "lat": 38.735,
+   "lon": -9.145,
+   "planned": false
+  },
+  {
+   "name": "Areeiro",
+   "lat": 38.742599,
+   "lon": -9.133807,
+   "planned": false
+  },
+  {
+   "name": "Lumiar",
+   "lat": 38.772822,
+   "lon": -9.159701,
+   "planned": false
+  },
+  {
+   "name": "Olaias",
+   "lat": 38.73917,
+   "lon": -9.12389,
+   "planned": false
+  },
+  {
+   "name": "Quinta das Conchas",
+   "lat": 38.76695021,
+   "lon": -9.15534496,
+   "planned": false
+  },
+  {
+   "name": "Campo Grande",
+   "lat": 38.75987285,
+   "lon": -9.15794134,
+   "planned": false
+  },
+  {
+   "name": "Moscavide",
+   "lat": 38.77487,
+   "lon": -9.10299,
+   "planned": false
+  },
+  {
+   "name": "Alto dos Moinhos",
+   "lat": 38.74944,
+   "lon": -9.17944,
+   "planned": false
+  },
+  {
+   "name": "Laranjeiras",
+   "lat": 38.74825,
+   "lon": -9.17304,
+   "planned": false
+  },
+  {
+   "name": "Jardim Zoológico",
+   "lat": 38.74194,
+   "lon": -9.16861,
+   "planned": false
+  },
+  {
+   "name": "Praça de Espanha",
+   "lat": 38.73778,
+   "lon": -9.15944,
+   "planned": false
+  },
+  {
+   "name": "Campolide-Amoreiras",
+   "lat": 38.725186,
+   "lon": -9.160069,
+   "planned": true
+  },
+  {
+   "name": "Alcântara",
+   "lat": 38.706833,
+   "lon": -9.175,
+   "planned": true
+  },
+  {
+   "name": "Cais do Sodré",
+   "lat": 38.70613,
+   "lon": -9.14508,
+   "planned": false
+  },
+  {
+   "name": "Olivais",
+   "lat": 38.76085,
+   "lon": -9.11172,
+   "planned": false
+  },
+  {
+   "name": "Aeroporto",
+   "lat": 38.76847,
+   "lon": -9.12829,
+   "planned": false
+  },
+  {
+   "name": "Chelas",
+   "lat": 38.75417,
+   "lon": -9.11361,
+   "planned": false
+  },
+  {
+   "name": "Encarnação",
+   "lat": 38.77516,
+   "lon": -9.11562,
+   "planned": false
+  },
+  {
+   "name": "Bela Vista",
+   "lat": 38.74754,
+   "lon": -9.11767,
+   "planned": false
+  },
+  {
+   "name": "São Sebastião",
+   "lat": 38.73439,
+   "lon": -9.15386,
+   "planned": false
+  },
+  {
+   "name": "Picoas",
+   "lat": 38.73102,
+   "lon": -9.14653,
+   "planned": false
+  },
+  {
+   "name": "Rato",
+   "lat": 38.72,
+   "lon": -9.15556,
+   "planned": false
+  },
+  {
+   "name": "Campo Pequeno",
+   "lat": 38.74128096,
+   "lon": -9.14676189,
+   "planned": false
+  },
+  {
+   "name": "Parque",
+   "lat": 38.72944,
+   "lon": -9.15,
+   "planned": false
+  },
+  {
+   "name": "Campo de Ourique",
+   "lat": 38.717821,
+   "lon": -9.165232,
+   "planned": true
+  },
+  {
+   "name": "Martim Moniz",
+   "lat": 38.716812,
+   "lon": -9.135749,
+   "planned": false
+  },
+  {
+   "name": "Restauradores",
+   "lat": 38.71505835,
+   "lon": -9.14160132,
+   "planned": false
+  },
+  {
+   "name": "Terreiro do Paço",
+   "lat": 38.70713861,
+   "lon": -9.13331866,
+   "planned": false
+  },
+  {
+   "name": "Baixa-Chiado",
+   "lat": 38.71047,
+   "lon": -9.14017,
+   "planned": false
+  },
+  {
+   "name": "Ameixoeira",
+   "lat": 38.77964,
+   "lon": -9.15946,
+   "planned": false
+  },
+  {
+   "name": "Avenida",
+   "lat": 38.72007261,
+   "lon": -9.14573193,
+   "planned": false
+  },
+  {
+   "name": "Marquês de Pombal",
+   "lat": 38.72484378,
+   "lon": -9.15074229,
+   "planned": false
+  },
+  {
+   "name": "Anjos",
+   "lat": 38.7264341,
+   "lon": -9.13500309,
+   "planned": false
+  },
+  {
+   "name": "Intendente",
+   "lat": 38.72214853,
+   "lon": -9.13523912,
+   "planned": false
+  },
+  {
+   "name": "Arroios",
+   "lat": 38.73271,
+   "lon": -9.13429,
+   "planned": false
+  },
+  {
+   "name": "Santa Apolónia",
+   "lat": 38.7138,
+   "lon": -9.12259,
+   "planned": false
+  }
+ ]
+}

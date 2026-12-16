@@ -1,0 +1,16 @@
+# Zonas a vigiar. NÃO é um dado oficial: é uma proposta inicial para o Filipe rever.
+# Não existem dados abertos de criminalidade por bairro em Lisboa.
+# nivel: "atencao" (aparece com aviso) ou "evitar" (rejeitado automaticamente).
+# raio_m: raio à volta do ponto.
+zonas:
+  - {nome: "Martim Moniz / Intendente", lat: 38.7190, lon: -9.1356, raio_m: 350, nivel: atencao,
+     nota: "zona com mais ocorrências segundo a imprensa; varia muito de rua para rua"}
+  - {nome: "Cais do Sodré (zona de bares)", lat: 38.7072, lon: -9.1443, raio_m: 250, nivel: atencao,
+     nota: "ruído e movimento noturno"}
+  - {nome: "Bairro Alto (zona de bares)", lat: 38.7125, lon: -9.1450, raio_m: 250, nivel: atencao,
+     nota: "ruído e movimento noturno"}
+  - {nome: "Bairro Padre Cruz", lat: 38.7625, lon: -9.1975, raio_m: 450, nivel: atencao, nota: ""}
+  - {nome: "Chelas (zonas J e I)", lat: 38.7525, lon: -9.1085, raio_m: 600, nivel: atencao, nota: ""}
+  - {nome: "Bairro da Cruz Vermelha (Lumiar)", lat: 38.7795, lon: -9.1625, raio_m: 350, nivel: atencao, nota: ""}
+  - {nome: "Quinta do Cabrinha (Alcântara)", lat: 38.7105, lon: -9.1795, raio_m: 250, nivel: atencao, nota: ""}
+  - {nome: "Bairro da Boavista", lat: 38.7405, lon: -9.2085, raio_m: 450, nivel: atencao, nota: ""}
