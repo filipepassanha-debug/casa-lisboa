@@ -125,7 +125,7 @@ function filtered() {
   const ord = v("f-ord").value;
   const key = {score: p => -p.score, preco: p => p.price || 1e12,
                m2: p => p.preco_m2 && p.mediana_zona_m2 ? p.preco_m2 / p.mediana_zona_m2 : 9,
-               novos: p => -(new Date(p.first_seen)), metro: p => p.metro.minutos}[ord];
+               novos: p => -(new Date(p.first_seen)), metro: p => p.metro.minutos ?? 99}[ord];
   return xs.sort((a, b) => key(a) - key(b));
 }
 
@@ -159,7 +159,7 @@ function card(p) {
         <div class="top"><span class="price">${eur(p.price)}</span><span class="score" style="background:${color(p.score)}">${p.score}</span></div>
         <div>${esc(p.title)}</div>
         <div class="facts">T${p.rooms ?? "?"} · ${p.area ? Math.round(p.area) + " m²" : "? m²"} · ${p.bathrooms ?? "?"} WC · ${andar} ${elev}<br>
-          Metro ${esc(p.metro.estacao)} ${p.metro.minutos} min · Marquês ${p.marques_km} km${p.preco_m2 ? ` · ${eur(p.preco_m2)}/m² (zona ${eur(p.mediana_zona_m2)})` : ""}</div>
+          ${p.location_unknown ? "Localização desconhecida" : `Metro ${esc(p.metro.estacao)} ${p.metro.minutos} min · Marquês ${p.marques_km} km`}${p.preco_m2 ? ` · ${eur(p.preco_m2)}/m² (zona ${eur(p.mediana_zona_m2)})` : ""}</div>
         <div class="tags">${tags.join("")}</div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import statistics
 from datetime import datetime, timezone
 from pathlib import Path
@@ -88,6 +89,7 @@ def merge(group: list[dict]) -> dict:
         "lift": _first(l["lift"] for l in act),
         "lat": precise[0]["lat"], "lon": precise[0]["lon"],
         "location_precise": precise[0]["location_precise"],
+        "location_unknown": all(l.get("location_unknown") for l in act),
         "parish": _first(l["parish"] for l in act) or "",
         "seller_type": "particular" if any(l["seller_type"] == "particular" for l in act) else
                        _first(l["seller_type"] for l in act) or "",
@@ -143,6 +145,10 @@ def score(p: dict, cfg: dict) -> dict:
     dm = geo.haversine_m(p["lat"], p["lon"], ref["marques"]["lat"], ref["marques"]["lon"]) / 1000
     p["marques_km"] = round(dm, 2)
 
+    if p["location_unknown"]:
+        warnings.append("Localização desconhecida (anunciante não indicou): confirmar morada")
+        metro_min, dm = 8.0, 3.0   # valores neutros para não ganhar nem perder pontos por engano
+        p["metro"]["minutos"], p["marques_km"] = None, None
     if metro_min > ex["metro_max_min"]:
         if dm > ex["zona_central_km"]:
             reasons.append(f"{metro_min:.0f} min a pé do metro e a {dm:.1f} km do Marquês")
@@ -254,6 +260,10 @@ def build(rows, history, cfg) -> list[dict]:
     for l in listings:
         if spots[(round(l["lat"], 4), round(l["lon"], 4))] >= 3:
             l["location_precise"] = False
+        # alguns anunciantes deixam o ponto por omissão "Lisboa" (em cima do Marquês)
+        l["location_unknown"] = (geo.haversine_m(l["lat"], l["lon"], 38.7253, -9.1500) < 80
+                                 and not re.search(r"marqu|santo ant|avenidas novas|rodrigo da fonseca|castilho|liberdade",
+                                                   textinfo.norm(l["title"])))
     props = [merge(g) for g in group(listings)]
     # mediana do preço/m² dos imóveis ativos num raio de 800 m (mínimo 8), senão de toda a cidade
     pts = [(p["lat"], p["lon"], p["price"] / p["area"]) for p in props
