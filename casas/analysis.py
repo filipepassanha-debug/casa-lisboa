@@ -97,6 +97,11 @@ def merge(group: list[dict]) -> dict:
         "description": desc,
         "photos": next((l["photos"] for l in act if len(l["photos"]) > 1), act[0]["photos"]),
         "floor_plan": any(l["floor_plan"] for l in act),
+        "address": _first(l.get("address") for l in act) or "",
+        "garage": _first(l.get("garage") for l in act),
+        "storage": _first(l.get("storage") for l in act),
+        "year": _first(l.get("year") for l in act),
+        "energy": _first(l.get("energy") for l in act) or "",
         "status": "ativo" if any(l["status"] == "ativo" for l in group) else "retirado",
         "removed_at": max((l["removed_at"] or "" for l in group), default="") or None,
         "first_seen": min(l["first_seen"] for l in group),
@@ -111,6 +116,12 @@ def merge(group: list[dict]) -> dict:
         p["lift"] = textinfo.lift(text)
     if p["floor"] is None:
         p["floor"] = textinfo.floor(text)
+    if p["garage"] is None:
+        p["garage"] = textinfo.garage(text)
+    if p["storage"] is None:
+        p["storage"] = textinfo.storage(text)
+    p["address_hint"] = "" if p["address"] else textinfo.street_from_text(text)
+    p["outdoor"] = textinfo.outdoor(text)
     p["suite"] = textinfo.has_suite(text)
     p["space_for_bathroom"] = textinfo.space_for_bathroom(text)
     p["interior_warning"] = textinfo.interior_room_warning(text)

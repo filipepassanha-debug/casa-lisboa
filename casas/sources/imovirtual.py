@@ -69,6 +69,9 @@ def search(fetcher, cfg) -> list[Listing]:
     return out
 
 
+DETAILS_VERSION = 1  # 1: garagem, arrecadação, ano, certificado, rua
+
+
 def details(fetcher, l: Listing) -> Listing | None:
     """Abre a ficha do anúncio. Devolve None se o anúncio já não existe."""
     r = fetcher.get(l.url)
@@ -104,6 +107,18 @@ def details(fetcher, l: Listing) -> Listing | None:
         l.lift = True
     elif lift == ["::n"]:
         l.lift = False
+    if "garage" in extras or "parking" in extras:
+        l.garage = True
+    if "basement" in extras or "storage" in extras:
+        l.storage = True
+    by = (info.get("build_year") or [""])[0]
+    if by.isdigit():
+        l.year = int(by)
+    if chars.get("energy_certificate"):
+        l.energy = chars["energy_certificate"].upper().replace("_", "")
+    street = ((((ad.get("location") or {}).get("address") or {}).get("street")) or {})
+    if street.get("name") and textinfo.looks_like_street(street["name"]):
+        l.address = street["name"].strip() + (f", {street['number']}" if street.get("number") else "")
     l.lat, l.lon = coords.get("latitude"), coords.get("longitude")
     l.location_precise = radius <= 300
     imgs = ad.get("images") or []

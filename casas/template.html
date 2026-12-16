@@ -113,6 +113,33 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 .desc { white-space:pre-line; color:#3a3a3c; font-size:14px; max-height:220px; overflow:auto; }
 .empty { color:var(--mute); padding:48px 16px; text-align:center; }
 
+/* grelha de características */
+.spec { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 8px; margin-top:12px; padding:12px; background:var(--soft); border-radius:12px; }
+.spec div { display:flex; flex-direction:column; gap:1px; }
+.spec span { font-size:11px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.spec b { font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.spec b.na { color:var(--faint); font-weight:500; font-size:13px; }
+
+/* ficha */
+#ficha { display:none; position:fixed; z-index:1500; background:#fff; flex-direction:column;
+         left:0; top:var(--top-h, 120px); bottom:0; width:520px; border-right:1px solid var(--line); }
+#ficha.show { display:flex; }
+.fhead { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+.fhead .ibtn { width:auto; padding:0 14px 0 8px; gap:4px; }
+.fhead .ibtn span { display:inline; }
+.fhead .fav { position:static; box-shadow:none; border:1px solid var(--line); }
+#ficha-body { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+#ficha .gal { margin:0; padding:0; gap:2px; }
+#ficha .gal img, #ficha .gal .noph { height:280px; width:auto; max-width:92%; border-radius:0; object-fit:cover; }
+#ficha .gal .noph { width:100%; max-width:100%; background:var(--soft); }
+.fbody { padding:16px 16px 24px; }
+.price.big { font-size:28px; }
+.score.inl { position:static; box-shadow:none; background:var(--soft); }
+.score.inl.hi { background:var(--ink); }
+#ficha .ttl { margin:14px 0; color:var(--mute); font-size:14px; }
+.ffoot { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
+.ffoot .primary { display:flex; align-items:center; justify-content:center; margin:0; text-decoration:none; }
+
 /* folhas (filtros, locais) */
 .sheet { display:none; position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.4); }
 .sheet.show { display:flex; align-items:flex-end; justify-content:center; }
@@ -167,6 +194,7 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
   #map { display:none; position:fixed; left:0; right:0; top:var(--top-h, 120px); bottom:calc(56px + env(safe-area-inset-bottom)); height:auto; }
   body.ver-mapa #list { display:none; }
   body.ver-mapa #map { display:block; }
+  #ficha { inset:0; width:auto; top:0; border:0; padding-top:env(safe-area-inset-top); z-index:1800; }
   #tabs { display:grid; grid-template-columns:1fr 1fr; position:fixed; left:0; right:0; bottom:0; z-index:1000; background:#fff;
           border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
   #tabs button { height:56px; border:0; background:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
@@ -235,6 +263,14 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
   <p class="small">Carro na hora de ponta e metro são estimativas. Para autocarros e horários exatos, cada trajeto tem um link para o Google Maps.</p>
   <button class="primary" data-close>Concluído</button>
 </div></div>
+<section id="ficha" aria-label="Ficha da casa">
+  <div class="fhead">
+    <button class="ibtn" id="ficha-back" aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Voltar</span></button>
+    <button class="fav" id="ficha-fav" data-act="favorito" aria-label="Favorita"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></button>
+  </div>
+  <div id="ficha-body"></div>
+  <div class="ffoot"><a class="primary" id="ficha-ver" target="_blank" rel="noopener">Ver anúncio original</a></div>
+</section>
 <div id="picking">Toca no mapa para marcar o local</div>
 
 <script>
@@ -287,6 +323,7 @@ map.addControl(new Locate());
 map.on("locationfound", e => L.circleMarker(e.latlng, {radius: 7, color: "#fff", weight: 3, fillColor: "#0a0a0a", fillOpacity: 1}).addTo(map));
 const kEur = n => n == null ? "" : n >= 1e6 ? num(n / 1e6, 2) + "M" : Math.round(n / 1000) + "k";
 const layer = L.layerGroup().addTo(map);
+const selLayer = L.layerGroup().addTo(map);
 
 // ---------- lista ----------
 function filtered() {
@@ -312,33 +349,55 @@ const LABEL = {metro: "Metro", marques: "Marquês", casas_de_banho: "Casas de ba
 const MAX = {metro: 22, marques: 18, casas_de_banho: 18, elevador_andar: 10, preco_m2: 17, oportunidade: 15};
 const heart = '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg>';
 
-function card(p) {
-  const m = marks[p.id] || {};
-  const specs = [p.rooms != null && "T" + p.rooms, p.area && Math.round(p.area) + " m²", p.bathrooms && p.bathrooms + " WC",
-                 p.floor != null && (p.floor === 0 ? "R/C" : p.floor + ".º andar"), p.lift === true && "Elevador", p.lift === false && "Sem elevador"].filter(Boolean);
-  const where = [p.parish, p.location_unknown ? "Localização por confirmar" : `Metro ${p.metro.estacao}, ${Math.round(p.metro.minutos)} min`].filter(Boolean).join(" · ");
-  const diff = p.preco_m2 && p.mediana_zona_m2 ? Math.round(100 * (p.preco_m2 / p.mediana_zona_m2 - 1)) : null;
+const yesNo = v => v === true ? "Sim" : v === false ? "Não" : null;
+const andar = f => f == null ? null : f < 0 ? "Cave" : f === 0 ? "R/C" : f + ".º";
+const zoneDiff = p => p.preco_m2 && p.mediana_zona_m2 ? Math.round(100 * (p.preco_m2 / p.mediana_zona_m2 - 1)) : null;
+const zoneTxt = d => d == null ? null : d === 0 ? "Igual" : d < 0 ? -d + "% abaixo" : d + "% acima";
+const morada = p => p.address || p.address_hint || "";
+function specGrid(p) {
+  const d = zoneDiff(p);
+  const cells = [
+    ["Tipologia", p.rooms != null ? "T" + p.rooms : null],
+    ["Área", p.area ? Math.round(p.area) + " m²" : null],
+    ["WC", p.bathrooms != null ? String(p.bathrooms) : null],
+    ["Andar", andar(p.floor)],
+    ["Elevador", yesNo(p.lift)],
+    ["Garagem", yesNo(p.garage)],
+    ["Arrecadação", yesNo(p.storage)],
+    ["€/m² vs zona", zoneTxt(d)],
+  ];
+  return `<div class="spec">${cells.map(([k, v]) => `<div><span>${k}</span><b class="${v ? "" : "na"}">${esc(v || "Sem info")}</b></div>`).join("")}</div>`;
+}
+function tagsOf(p) {
   const tags = [];
   if (daysAgo(p.first_seen) <= 7) tags.push(`<span class="tag dark">Nova</span>`);
   if (p.price_drops && p.price_max_seen) tags.push(`<span class="tag dark">Baixou ${Math.round(100 * (p.price_max_seen - p.price) / p.price_max_seen)}%</span>`);
-  if (diff != null && diff <= -10) tags.push(`<span class="tag">${-diff}% abaixo da zona</span>`);
   if (p.suite) tags.push(`<span class="tag">Suite</span>`);
+  if (p.outdoor) tags.push(`<span class="tag">${esc(p.outdoor)}</span>`);
   if (p.seller_type === "particular") tags.push(`<span class="tag">Particular</span>`);
   if (p.language === "en") tags.push(`<span class="tag">Anúncio em inglês</span>`);
   if (p.anuncios.length > 1) tags.push(`<span class="tag">${p.anuncios.length} sites</span>`);
   const nw = p.avisos.length + p.motivos_rejeicao.length;
   if (nw) tags.push(`<span class="tag note">${nw} ${nw > 1 ? "avisos" : "aviso"}</span>`);
-  return `<article class="card ${m.open ? "open" : ""}" id="c-${CSS.escape(p.id)}" data-id="${esc(p.id)}">
-    <div class="ph"><button class="hit" data-toggle style="height:100%">${p.photos[0] ? `<img loading="lazy" src="${esc(p.photos[0])}" alt="">` : ""}</button>
+  return tags.join("");
+}
+const whereLine = p => [morada(p) || p.parish, morada(p) && p.parish && !morada(p).includes(p.parish) ? p.parish : ""].filter(Boolean).join(", ");
+const metroLine = p => p.location_unknown ? "Localização por confirmar" :
+  `Metro ${p.metro.estacao}, ${Math.round(p.metro.minutos)} min a pé` + (p.marques_km != null ? ` · Marquês ${num(p.marques_km, 1)} km` : "");
+
+function card(p) {
+  const m = marks[p.id] || {};
+  return `<article class="card" data-id="${esc(p.id)}">
+    <div class="ph"><button class="hit" data-open style="height:100%" aria-label="Abrir ficha">${p.photos[0] ? `<img loading="lazy" src="${esc(p.photos[0])}" alt="">` : ""}</button>
       <span class="score ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)}</span>
       <button class="fav ${m.favorito ? "on" : ""}" data-act="favorito" aria-label="Favorita">${heart}</button></div>
-    <button class="hit body" data-toggle>
+    <button class="hit body" data-open>
       <div class="l1"><span class="price">${eur(p.price)}</span>${p.preco_m2 ? `<span class="m2"><b>${num(p.preco_m2)} €</b>/m²</span>` : ""}</div>
-      <div class="where">${esc(where)}</div>
-      <div class="specs">${specs.map(s => `<span>${esc(s)}</span>`).join("")}</div>
-      <div class="tags">${tags.join("")}</div>
+      <div class="where">${esc(whereLine(p) || "Lisboa")}</div>
+      <div class="specs">${esc(metroLine(p))}</div>
+      ${specGrid(p)}
+      <div class="tags">${tagsOf(p)}</div>
     </button>
-    <div class="detail" data-detail></div>
   </article>`;
 }
 
@@ -348,51 +407,87 @@ function detail(p) {
     `<span>${LABEL[k] || k}</span><div class="track"><i style="width:${Math.round(100 * v / (MAX[k] || 20))}%"></i></div><span class="v">${num(v)} / ${MAX[k] || 20}</span>`).join("");
   const warns = [...p.motivos_rejeicao.map(r => `<li class="bad">${esc(r)}</li>`), ...p.avisos.map(r => `<li>${esc(r)}</li>`)].join("");
   const fact = (k, v) => v ? `<div><span>${k}</span>${esc(v)}</div>` : "";
-  const diff = p.preco_m2 && p.mediana_zona_m2 ? Math.round(100 * (p.preco_m2 / p.mediana_zona_m2 - 1)) : null;
+  const d = zoneDiff(p);
   const ads = p.anuncios.map(a => {
-    const h = (a.history || []).filter(x => x[1]).map(([d, pr]) => `${new Date(d).toLocaleDateString("pt-PT", {day: "numeric", month: "short"})} ${eur(pr)}`).join(" → ");
+    const h = (a.history || []).filter(x => x[1]).map(([dt, pr]) => `${new Date(dt).toLocaleDateString("pt-PT", {day: "numeric", month: "short"})} ${eur(pr)}`).join(" → ");
     return `<li><div><a href="${esc(a.url)}" target="_blank" rel="noopener" class="lnk">${SRC[a.source] || esc(a.source)}</a>${a.status === "retirado" ? " (retirado)" : ""}<div class="h">${h}</div></div><b>${eur(a.price)}</b></li>`;
   }).join("");
   return `
+    <div class="gal">${(p.photos.length ? p.photos : [""]).slice(0, 30).map(u => u ? `<img loading="lazy" src="${esc(u)}" alt="">` : `<div class="noph"></div>`).join("")}</div>
+    <div class="fbody">
+    <div class="l1"><span class="price big">${eur(p.price)}</span><span class="score inl ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)} pontos</span></div>
+    <div class="where">${esc(whereLine(p) || "Lisboa")}</div>
+    ${p.address_hint && !p.address ? `<div class="small" style="margin-top:0">Rua referida no texto do anúncio. Confirma com o vendedor.</div>` : ""}
+    <div class="specs">${esc(metroLine(p))}</div>
+    ${specGrid(p)}
+    <div class="tags">${tagsOf(p)}</div>
     ${p.title ? `<p class="ttl">${esc(p.title)}</p>` : ""}
-    <div class="gal">${p.photos.slice(0, 20).map(u => `<img loading="lazy" src="${esc(u)}" alt="">`).join("")}</div>
     <div class="acts">
       <button data-act="favorito" class="${m.favorito ? "on" : ""}">Favorita</button>
       <button data-act="visitado" class="${m.visitado ? "on" : ""}">Visitada</button>
       <button data-act="descartado" class="${m.descartado ? "on" : ""}">Descartar</button>
     </div>
-    <div class="sec"><h3>Pontuação ${Math.round(p.score)} em 100</h3><div class="parts">${parts}</div></div>
     ${warns ? `<div class="sec"><h3>A confirmar</h3><ul class="warn">${warns}</ul></div>` : ""}
-    <div class="sec"><h3>Detalhes</h3><div class="facts">
-      ${fact("Metro mais perto", p.location_unknown ? "" : `${p.metro.estacao}, ${Math.round(p.metro.minutos)} min a pé`)}
-      ${fact("Distância ao Marquês", p.marques_km != null ? num(p.marques_km, 1) + " km" : "")}
+    <div class="sec"><h3>Trajetos</h3><div class="trips"></div></div>
+    <div class="sec"><h3>Mais informação</h3><div class="facts">
+      ${fact("Preço por m²", p.preco_m2 ? num(p.preco_m2) + " €/m²" : "")}
+      ${fact("Média da zona", p.mediana_zona_m2 ? num(p.mediana_zona_m2) + " €/m²" : "")}
       ${fact("Metro futuro", p.metro_futuro ? `${p.metro_futuro.estacao}, ${Math.round(p.metro_futuro.minutos)} min` : "")}
-      ${fact("Preço face à zona", diff != null ? (diff <= 0 ? -diff + "% abaixo" : diff + "% acima") + ` (zona ${num(p.mediana_zona_m2)} €/m²)` : "")}
+      ${fact("Ano de construção", p.year ? String(p.year) : "")}
+      ${fact("Certificado energético", p.energy || "")}
       ${fact("À venda há", p.dias_a_venda != null ? p.dias_a_venda + " dias" : "")}
       ${fact("Vendedor", p.seller_type === "particular" ? "Particular" : p.agency || "")}
-      ${fact("Planta", p.floor_plan ? "Sim" : "Não")}
+      ${fact("Planta", p.floor_plan ? "Tem planta" : "Sem planta")}
     </div></div>
-    <div class="sec"><h3>Trajetos</h3><div class="trips"></div></div>
-    <div class="sec"><h3>Ver a zona</h3><div class="links">
-      <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}">Google Maps</a>
-      <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}">Street View</a></div></div>
+    <div class="sec"><h3>Pontuação ${Math.round(p.score)} em 100</h3><div class="parts">${parts}</div></div>
     <div class="sec"><h3>Anúncios</h3><ul class="ads">${ads}</ul></div>
-    ${p.descricao ? `<div class="sec"><h3>Descrição</h3><div class="desc">${esc(p.descricao)}</div></div>` : ""}`;
+    ${p.descricao ? `<div class="sec"><h3>Descrição</h3><div class="desc">${esc(p.descricao)}</div></div>` : ""}
+    <div class="sec"><div class="links">
+      <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}">Abrir no Google Maps</a>
+      <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}">Street View</a></div></div>
+    </div>`;
 }
 
-function openCard(c, p) {
-  c.classList.add("open");
-  const d = c.querySelector("[data-detail]");
-  if (!d.innerHTML) d.innerHTML = detail(p);
-  fillTrips(d.querySelector(".trips"), p);
+// ---------- ficha (janela por cima da lista ou do mapa) ----------
+let fichaP = null;
+function openFicha(p, push = true) {
+  fichaP = p;
+  $("ficha-body").innerHTML = detail(p);
+  $("ficha-body").scrollTop = 0;
+  $("ficha-fav").classList.toggle("on", !!(marks[p.id] || {}).favorito);
+  $("ficha-ver").href = p.anuncios[0] ? p.anuncios[0].url : "#";
+  $("ficha").classList.add("show");
+  document.body.classList.add("com-ficha");
+  if (push) history.pushState({ficha: p.id}, "");
+  if (!isPhone() || document.body.classList.contains("ver-mapa")) map.panTo([p.lat, p.lon]);
+  selLayer.clearLayers();
+  L.circleMarker([p.lat, p.lon], {radius: 11, color: "#0a0a0a", weight: 3, fillColor: "#fff", fillOpacity: 1}).addTo(selLayer);
+  fillTrips($("ficha-body").querySelector(".trips"), p);
 }
+function closeFicha() {
+  $("ficha").classList.remove("show");
+  document.body.classList.remove("com-ficha");
+  selLayer.clearLayers(); fichaP = null;
+}
+$("ficha-back").addEventListener("click", () => history.state && history.state.ficha ? history.back() : closeFicha());
+window.addEventListener("popstate", e => { if (e.state && e.state.ficha) { const p = D.imoveis.find(x => x.id === e.state.ficha); if (p) openFicha(p, false); } else closeFicha(); });
+function toggleMark(id, a) {
+  marks[id] = marks[id] || {}; marks[id][a] = !marks[id][a]; saveMarks();
+  document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"] [data-act="${a}"], #ficha [data-act="${a}"]`).forEach(b => b.classList.toggle("on", marks[id][a]));
+}
+$("ficha").addEventListener("click", e => {
+  if (!fichaP) return;
+  const ver = e.target.closest("[data-ver]");
+  if (ver) { showRoute(fichaP, locais[+ver.dataset.ver]); return; }
+  const act = e.target.closest("[data-act]");
+  if (act) toggleMark(fichaP.id, act.dataset.act);
+});
 
 function render() {
   const xs = filtered();
   $("count").textContent = xs.length === 1 ? "1 casa" : `${num(xs.length)} casas`;
   $("list").innerHTML = xs.length ? xs.slice(0, 200).map(card).join("") : `<div class="empty">Nenhuma casa com estes filtros.</div>`;
   drawMap(xs);
-  [...document.querySelectorAll(".card.open")].slice(0, 5).forEach(c => { const p = D.imoveis.find(x => x.id === c.dataset.id); if (p) openCard(c, p); });
 }
 let lastXs = [], lastBig = null;
 function drawMap(xs) {
@@ -403,28 +498,16 @@ function drawMap(xs) {
     L.marker([p.lat, p.lon], {icon: L.divIcon({className: "", iconSize: [0, 0],
         html: lastBig ? `<div class="pin ${t}">${kEur(p.price)}</div>` : `<div class="dot ${t}"></div>`}), riseOnHover: true, zIndexOffset: Math.round(p.score * 10)})
       .addTo(layer).bindTooltip(`${eur(p.price)} · T${p.rooms ?? ""} · ${Math.round(p.score)} pontos`, {direction: "top"})
-      .on("click", () => {
-        if (picking) return;
-        if (document.body.classList.contains("ver-mapa")) tab(false);
-        const el = document.getElementById("c-" + CSS.escape(p.id));
-        if (el) { openCard(el, p); marks[p.id] = {...(marks[p.id] || {}), open: true}; saveMarks(); el.scrollIntoView({behavior: "smooth", block: "start"}); }
-      });
+      .on("click", () => { if (!picking) openFicha(p); });
   });
 }
 
 $("list").addEventListener("click", e => {
   const c = e.target.closest(".card"); if (!c) return;
   const id = c.dataset.id, p = D.imoveis.find(x => x.id === id);
-  marks[id] = marks[id] || {};
-  const ver = e.target.closest("[data-ver]");
-  if (ver) { showRoute(p, locais[+ver.dataset.ver]); return; }
   const act = e.target.closest("[data-act]");
-  if (act) { const a = act.dataset.act; marks[id][a] = !marks[id][a]; saveMarks();
-    c.querySelectorAll(`[data-act="${a}"]`).forEach(b => b.classList.toggle("on", marks[id][a])); return; }
-  if (!e.target.closest("[data-toggle]")) return;
-  if (c.classList.contains("open")) { c.classList.remove("open"); marks[id].open = false; }
-  else { openCard(c, p); marks[id].open = true; if (!isPhone()) map.setView([p.lat, p.lon], 15); }
-  saveMarks();
+  if (act) { toggleMark(id, act.dataset.act); return; }
+  if (e.target.closest("[data-open]")) openFicha(p);
 });
 $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return;
   vista = b.dataset.v; document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); render(); $("list").scrollTop = 0; });
@@ -503,7 +586,7 @@ async function showRoute(p, l) {
   const mt = metroTrip(a[0], a[1], b[0], b[1], modo);
   if (!mt.walkOnly) L.polyline([a, ...mt.path.map(s => [s.lat, s.lon]), b], {color: "#0a0a0a", weight: 3, dashArray: "10 6"}).bindTooltip("Metro: " + mt.path.map(s => s.name).join(" → ")).addTo(routeLayer);
   L.marker([l.lat, l.lon], {icon: L.divIcon({className: "", iconSize: [0, 0], html: `<div class="pin place">${esc(l.nome)}</div>`})}).addTo(routeLayer);
-  if (isPhone()) tab(true);
+  if (isPhone()) { if (history.state && history.state.ficha) history.back(); else closeFicha(); tab(true); }
   map.fitBounds(L.latLngBounds(pts), {padding: [48, 48]});
 }
 function drawLocais() {
@@ -518,7 +601,7 @@ function addLocal(lat, lon, morada) {
 }
 const openLocais = () => { drawLocais(); sheet("locais", true); };
 $("btn-locais").addEventListener("click", openLocais);
-$("list").addEventListener("click", e => { if (e.target.closest("[data-open-locais]")) openLocais(); });
+$("ficha").addEventListener("click", e => { if (e.target.closest("[data-open-locais]")) openLocais(); });
 $("modo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; modo = b.dataset.m; localStorage.setItem("tilo-modo", modo); drawLocais(); });
 $("lista-locais").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; locais.splice(+b.dataset.del, 1); saveLocais(); drawLocais(); });
 $("btn-pesquisar").addEventListener("click", async () => {

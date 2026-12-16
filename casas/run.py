@@ -37,7 +37,8 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
             if old.has_details:
                 old.price, old.url = l.price or old.price, l.url or old.url
                 l = old
-        if not l.has_details and fetch_details and budget > 0:
+        stale = l.has_details and l.details_v < getattr(mod, "DETAILS_VERSION", 0) and l.source == "imovirtual"
+        if (not l.has_details or stale) and fetch_details and budget > 0:
             budget -= 1
             try:
                 full = mod.details(f, l)
@@ -49,6 +50,7 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
                     db.set_removed(l.source, l.source_id, ts)
                 continue
             l = full
+            l.details_v = getattr(mod, "DETAILS_VERSION", 0)
             stats["detalhes"] += 1
         change = db.upsert(l, ts)
         stats["novos"] += change == "novo"

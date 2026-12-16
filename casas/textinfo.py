@@ -50,6 +50,47 @@ def lift(text: str) -> bool | None:
     return None
 
 
+STREET = r"(?:rua|avenida|av\.|travessa|largo|praca|praça|calcada|calçada|alameda|estrada|beco|campo|praceta|bairro)"
+
+
+def looks_like_street(s: str) -> bool:
+    return bool(re.match(STREET + r"\b", norm(s)))
+
+
+def street_from_text(text: str) -> str:
+    """Primeira rua mencionada no texto do anúncio (pode não ser a do imóvel)."""
+    m = re.search(r"\b((?:Rua|Avenida|Av\.|Travessa|Largo|Praça|Calçada|Alameda|Estrada|Praceta)"
+                  r"(?:[ \t]+(?:(?:d[aeo]s?|de|e)[ \t]+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÀ-ÿ'-]+){1,5})", text)
+    return m.group(1).strip() if m else ""
+
+
+def garage(text: str) -> bool | None:
+    t = norm(text)
+    if re.search(r"sem (?:garagem|estacionamento|lugar de garagem)|nao tem (?:garagem|estacionamento)", t):
+        return False
+    if re.search(r"\bgaragem\b|lugar de (?:estacionamento|parqueamento)|\bbox\b|parking space|\bgarage\b|estacionamento (?:proprio|privativo|incluido)", t):
+        return True
+    return None
+
+
+def storage(text: str) -> bool | None:
+    t = norm(text)
+    if re.search(r"sem arrecadacao", t):
+        return False
+    if re.search(r"\barrecadac|\barrumos\b|\bstorage room\b|\bsotao\b", t):
+        return True
+    return None
+
+
+def outdoor(text: str) -> str:
+    t = norm(text)
+    if re.search(r"\bterraco|\bterrace\b|rooftop", t):
+        return "Terraço"
+    if re.search(r"\bvaranda|\bbalcon|\bmarquise", t):
+        return "Varanda"
+    return ""
+
+
 def floor(text: str) -> int | None:
     t = norm(text)
     if re.search(r"\br/?c\b|res[- ]do[- ]chao|ground floor", t):

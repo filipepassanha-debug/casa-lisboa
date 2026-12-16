@@ -28,7 +28,13 @@ class Listing:
     floor_plan: bool = False
     language: str = "pt"
     published_at: str = ""
-    has_details: bool = False             # True se já lemos a ficha completa
+    address: str = ""                    # rua, quando o site a dá
+    garage: Optional[bool] = None
+    storage: Optional[bool] = None
+    year: Optional[int] = None            # ano de construção
+    energy: str = ""                      # certificado energético
+    has_details: bool = False
+    details_v: int = 0                    # versão do leitor de fichas (para reler quando lemos mais campos)             # True se já lemos a ficha completa
 
     def to_dict(self) -> dict:
         return asdict(self)
