@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tilo</title>
+<meta name="claude:search" content="Tilo: lista e mapa de apartamentos à venda em Lisboa, pontuados por proximidade ao metro e ao Marquês, casas de banho, elevador e preço. Fichas com fotos, histórico de preço, avisos e tempos de viagem para locais guardados. Visual minimalista a preto e branco.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <link rel="icon" href="tilo-icon.svg" type="image/svg+xml">
@@ -11,326 +13,435 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tilo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#000000">
-<title>Tilo</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="leaflet.css">
 <script src="leaflet.js"></script>
 <link rel="stylesheet" href="maplibre-gl.css">
 <script src="maplibre-gl.js"></script>
 <script src="leaflet-maplibre-gl.js"></script>
 <style>
-  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e4e2dc; --good:#1f7a4d; --mid:#b7791f; --bad:#b42318; --accent:#2457a6; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:14px 20px; background:var(--card); border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; }
-  header h1 { font-size:18px; margin:0; }
-  header .meta { color:var(--muted); font-size:12px; }
-  .filters { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:10px 20px; background:var(--card); border-bottom:1px solid var(--line); }
-  .filters label { display:flex; gap:6px; align-items:center; color:var(--muted); }
-  select, input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
-  main { display:grid; grid-template-columns: minmax(380px, 1fr) 1fr; height: calc(100vh - 110px); }
-  #list { overflow-y:auto; padding:12px 16px; }
-  #map { height:100%; }
-  .pin { background:#fff; border-radius:14px; padding:2px 7px; font:600 12px/1.4 -apple-system, sans-serif; color:#1d1d1b;
-         box-shadow:0 1px 4px rgba(0,0,0,.35); white-space:nowrap; border:2px solid var(--c); transform:translate(-50%,-50%); display:inline-block; }
-  .dot { width:12px; height:12px; border-radius:50%; background:var(--c); border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.4); transform:translate(-50%,-50%); }
-  .pin.sel { background:var(--c); color:#fff; z-index:1000; }
-  .metro-m { width:16px; height:16px; border-radius:3px; background:#fff; color:#e2001a; border:1.5px solid #e2001a; font:800 10px/14px sans-serif; text-align:center;
-             box-shadow:0 1px 3px rgba(0,0,0,.3); transform:translate(-50%,-50%); }
-  .metro-m.plan { color:#9a9a9a; border-color:#9a9a9a; }
-  .gm a { color:var(--accent); margin-right:12px; font-size:13px; }
-  #btn-locais { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
-  #locais { display:none; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:2000; }
-  #locais.show { display:block; }
-  #locais .box { background:#fff; max-width:440px; margin:8vh auto 0; border-radius:14px; padding:16px; max-height:80vh; overflow:auto; }
-  #locais h2 { margin:0 0 8px; font-size:17px; }
-  #locais li { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
-  #locais input[type=text] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; width:100%; margin:4px 0; }
-  #locais button, .trip button { font:inherit; font-size:13px; padding:5px 10px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
-  #locais .primary { background:#0B1B3F; color:#fff; border-color:#0B1B3F; }
-  #sugestoes div { padding:6px; cursor:pointer; border-bottom:1px solid var(--line); font-size:13px; }
-  .trips { margin:8px 0; }
-  .trip { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
-  .trip b { display:inline-block; min-width:90px; }
-  .trip .m { display:inline-block; margin-right:10px; white-space:nowrap; }
-  .trip a { color:var(--accent); font-size:12px; margin-left:6px; }
-  .modo { display:flex; gap:4px; margin:8px 0; flex-wrap:wrap; }
-  .modo button.on { background:#0B1B3F; color:#fff; }
-  #picking { display:none; position:fixed; top:12px; left:50%; transform:translateX(-50%); background:#0B1B3F; color:#fff; padding:8px 14px; border-radius:20px; z-index:2500; }
-  #btn-filtros, #tabs { display:none; }
-  @media (max-width: 900px) {
-    body { padding-top: env(safe-area-inset-top); }
-    header { padding:10px 14px; gap:4px 12px; }
-    header h1 { font-size:17px; }
-    header .meta { display:block; width:100%; font-size:11px; }
-    #btn-filtros { display:inline-block; margin-left:auto; font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; }
-    .filters { display:none; padding:10px 14px; }
-    .filters.show { display:flex; }
-    main { display:block; height:auto; }
-    #list { padding:10px 10px calc(70px + env(safe-area-inset-bottom)); }
-    #map { display:none; height:calc(100vh - 120px - env(safe-area-inset-bottom)); }
-    body.ver-mapa #list { display:none; }
-    body.ver-mapa #map { display:block; }
-    #tabs { display:flex; position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line);
-            padding-bottom:env(safe-area-inset-bottom); z-index:1000; }
-    #tabs button { flex:1; font:inherit; font-weight:600; padding:14px 0; border:0; background:none; color:var(--muted); }
-    #tabs button.on { color:#3D5AFE; }
-    .thumb { width:96px; height:80px; }
-    .photos img { height:160px; }
-  }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:10px; overflow:hidden; }
-  .card.sel { outline:2px solid var(--accent); }
-  .row { display:flex; gap:12px; padding:10px; cursor:pointer; }
-  .thumb { width:120px; height:90px; object-fit:cover; border-radius:6px; background:#ddd; flex:none; }
-  .info { flex:1; min-width:0; }
-  .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
-  .price { font-weight:600; font-size:16px; }
-  .score { font-weight:700; font-size:15px; padding:2px 8px; border-radius:12px; color:#fff; flex:none; }
-  .facts { color:var(--muted); font-size:13px; margin-top:2px; }
-  .tags { margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; }
-  .tag { font-size:11px; padding:1px 7px; border-radius:10px; background:#eef2f8; color:#33476b; }
-  .tag.warn { background:#fdf3e1; color:#7a4d0b; }
-  .tag.bad { background:#fde8e6; color:var(--bad); }
-  .tag.ok { background:#e6f4ec; color:var(--good); }
-  .detail { display:none; border-top:1px solid var(--line); padding:10px 12px; }
-  .card.open .detail { display:block; }
-  .photos { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; }
-  .photos img { height:120px; border-radius:6px; }
-  table.parts { border-collapse:collapse; margin:6px 0; font-size:13px; }
-  table.parts td { padding:2px 10px 2px 0; }
-  .bar { height:6px; background:#e4e2dc; border-radius:3px; width:120px; }
-  .bar i { display:block; height:6px; border-radius:3px; background:var(--accent); }
-  .ads a { color:var(--accent); }
-  .desc { white-space:pre-line; color:#3a3936; font-size:13px; max-height:180px; overflow:auto; background:#faf9f6; padding:8px; border-radius:6px; }
-  .actions button { font:inherit; font-size:12px; padding:3px 10px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; margin-right:4px; }
-  .actions button.on { background:var(--ink); color:#fff; }
-  .empty { color:var(--muted); padding:30px; text-align:center; }
-  .src { font-size:12px; color:var(--muted); }
+:root { color-scheme: light; --bg:#ffffff; --ink:#0a0a0a; --mute:#6e6e73; --faint:#a1a1a6; --line:#e8e8ed; --soft:#f5f5f7; --r:16px; }
+* { box-sizing:border-box; min-width:0; }
+html, body { height:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+       -webkit-font-smoothing:antialiased; overflow-x:clip; }
+button, input, select { font:inherit; color:inherit; }
+button { cursor:pointer; }
+a { color:inherit; }
+svg.i { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* topo */
+.top { position:sticky; top:0; z-index:900; background:#fff; border-bottom:1px solid var(--line);
+       padding:calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+.bar { display:flex; align-items:center; gap:8px; }
+.brand { display:flex; align-items:center; gap:10px; margin-right:auto; font-weight:800; font-size:22px; letter-spacing:-.02em; }
+.brand img { width:30px; height:30px; border-radius:8px; }
+.ibtn { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 14px; border-radius:20px; border:1px solid var(--line); background:#fff; font-weight:600; font-size:14px; }
+.ibtn:hover { background:var(--soft); }
+.ibtn .lbl { display:inline; }
+.chips { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin-top:10px; padding-bottom:2px; }
+.chips::-webkit-scrollbar { display:none; }
+.chip { flex:none; height:34px; padding:0 14px; border-radius:17px; border:1px solid var(--line); background:#fff; font-size:13px; font-weight:600; color:var(--ink); }
+.chip.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+.count { color:var(--mute); font-size:13px; margin-top:8px; }
+
+/* layout */
+main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); height:calc(100% - var(--top-h, 120px)); }
+#list { overflow-y:auto; padding:16px; }
+#map { height:100%; background:var(--soft); }
+
+/* cartão */
+.card { border-radius:var(--r); background:#fff; margin-bottom:20px; }
+.card .hit { display:block; width:100%; text-align:left; border:0; padding:0; background:none; }
+.ph { position:relative; aspect-ratio:16/10; border-radius:var(--r); overflow:hidden; background:var(--soft); }
+.ph img { width:100%; height:100%; object-fit:cover; display:block; }
+.score { position:absolute; left:12px; top:12px; background:#fff; color:var(--ink); font-weight:800; font-size:14px; padding:5px 10px; border-radius:12px;
+         box-shadow:0 1px 6px rgba(0,0,0,.15); }
+.score.hi { background:var(--ink); color:#fff; }
+.fav { position:absolute; right:10px; top:10px; width:40px; height:40px; border-radius:20px; border:0; background:rgba(255,255,255,.95);
+       display:flex; align-items:center; justify-content:center; box-shadow:0 1px 6px rgba(0,0,0,.15); }
+.fav.on svg { fill:var(--ink); }
+.body { padding:12px 2px 0; }
+.l1 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.price { font-size:22px; font-weight:800; letter-spacing:-.02em; }
+.m2 { color:var(--mute); font-size:13px; white-space:nowrap; }
+.m2 b { color:var(--ink); font-weight:700; }
+.where { font-weight:600; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.specs { color:var(--mute); margin-top:2px; }
+.specs span + span::before { content:"·"; margin:0 6px; color:var(--faint); }
+.tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.tag { font-size:12px; font-weight:600; padding:4px 9px; border-radius:8px; background:var(--soft); color:var(--ink); }
+.tag.dark { background:var(--ink); color:#fff; }
+.tag.note { background:none; color:var(--mute); padding-left:0; padding-right:4px; }
+
+/* detalhe */
+.detail { display:none; padding:16px 2px 4px; }
+.card.open .detail { display:block; }
+.gal { display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x mandatory; margin:0 -2px 16px; scrollbar-width:none; }
+.gal::-webkit-scrollbar { display:none; }
+.gal img { height:200px; border-radius:12px; scroll-snap-align:start; flex:none; }
+.acts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:20px; }
+.acts button { height:44px; border-radius:12px; border:1px solid var(--line); background:#fff; font-weight:600; font-size:14px; }
+.acts button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+.sec { border-top:1px solid var(--line); padding:16px 0; }
+.sec h3 { margin:0 0 10px; font-size:13px; font-weight:700; color:var(--mute); }
+.parts { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:8px 12px; align-items:center; font-size:14px; }
+.track { height:6px; background:var(--soft); border-radius:3px; overflow:hidden; }
+.track i { display:block; height:100%; background:var(--ink); border-radius:3px; }
+.parts .v { color:var(--mute); font-variant-numeric:tabular-nums; font-size:13px; }
+.warn { margin:0; padding:0; list-style:none; }
+.warn li { padding:6px 0 6px 14px; position:relative; font-size:14px; }
+.warn li::before { content:""; position:absolute; left:0; top:13px; width:5px; height:5px; border-radius:50%; background:var(--ink); }
+.warn li.bad { font-weight:700; }
+.facts { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px 16px; font-size:14px; }
+.facts div span { display:block; color:var(--mute); font-size:12px; }
+.trip { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:4px 12px; padding:10px 0; border-bottom:1px solid var(--line); }
+.trip:last-child { border-bottom:0; }
+.trip .nm { font-weight:700; }
+.trip .tm { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--mute); font-size:14px; }
+.trip .tm b { color:var(--ink); font-weight:700; }
+.lnk { font-weight:600; font-size:14px; text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--faint); background:none; border:0; padding:0; }
+.links { display:flex; flex-wrap:wrap; gap:8px 20px; }
+.ads { list-style:none; margin:0; padding:0; }
+.ads li { display:flex; justify-content:space-between; gap:12px; padding:8px 0; font-size:14px; border-bottom:1px solid var(--line); }
+.ads li:last-child { border-bottom:0; }
+.ads .h { color:var(--mute); font-size:12px; }
+.ttl { margin:0 0 12px; font-weight:600; }
+.desc { white-space:pre-line; color:#3a3a3c; font-size:14px; max-height:220px; overflow:auto; }
+.empty { color:var(--mute); padding:48px 16px; text-align:center; }
+
+/* folhas (filtros, locais) */
+.sheet { display:none; position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.4); }
+.sheet.show { display:flex; align-items:flex-end; justify-content:center; }
+.panel { background:#fff; width:100%; max-width:560px; max-height:88%; overflow:auto; border-radius:20px 20px 0 0;
+         padding:8px 20px calc(20px + env(safe-area-inset-bottom)); }
+@media (min-width: 901px) { .sheet.show { align-items:center; } .panel { border-radius:20px; } }
+.grab { width:36px; height:5px; border-radius:3px; background:var(--line); margin:4px auto 12px; }
+.panel h2 { font-size:20px; font-weight:800; margin:0 0 4px; letter-spacing:-.01em; }
+.panel .sub { color:var(--mute); font-size:14px; margin:0 0 16px; }
+.field { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+.field label { font-weight:600; }
+.field select, .field input[type=number] { height:40px; border:1px solid var(--line); border-radius:10px; padding:0 10px; background:#fff; font-size:16px; max-width:55%; }
+.field input[type=checkbox] { width:22px; height:22px; accent-color:var(--ink); }
+.seg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); background:var(--soft); border-radius:12px; padding:3px; gap:3px; margin:8px 0; }
+.seg button { border:0; background:none; border-radius:9px; height:38px; font-size:13px; font-weight:600; color:var(--mute); }
+.seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.text { width:100%; height:46px; border:1px solid var(--line); border-radius:12px; padding:0 14px; font-size:16px; margin:6px 0; background:#fff; }
+.primary { width:100%; height:48px; border-radius:14px; border:0; background:var(--ink); color:#fff; font-weight:700; margin-top:12px; }
+.secondary { height:44px; border-radius:12px; border:1px solid var(--line); background:#fff; font-weight:600; padding:0 14px; }
+.row2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:6px; }
+#lista-locais { list-style:none; padding:0; margin:0 0 12px; }
+#lista-locais li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+#lista-locais .ad { display:block; color:var(--mute); font-size:13px; }
+#lista-locais button { border:0; background:none; color:var(--mute); font-weight:600; }
+#sugestoes button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; padding:10px 0; font-size:14px; }
+.small { color:var(--mute); font-size:12px; margin-top:12px; }
+#picking { display:none; position:fixed; top:calc(16px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); background:var(--ink); color:#fff;
+           padding:10px 16px; border-radius:20px; z-index:2500; font-weight:600; font-size:14px; }
+
+/* mapa */
+.pin { display:inline-block; transform:translate(-50%, -50%); background:#fff; color:var(--ink); border:1.5px solid var(--ink); border-radius:12px;
+       padding:2px 8px; font:700 12px/1.4 Manrope, sans-serif; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+.pin.hi { background:var(--ink); color:#fff; }
+.pin.lo { border-color:var(--faint); color:var(--mute); }
+.pin.place { background:var(--ink); color:#fff; border-color:var(--ink); }
+.dot { width:12px; height:12px; border-radius:50%; transform:translate(-50%, -50%); background:#fff; border:2.5px solid var(--ink); }
+.dot.hi { background:var(--ink); border-color:#fff; box-shadow:0 0 0 1px var(--ink); }
+.dot.lo { border-color:var(--faint); }
+.stn { width:9px; height:9px; border-radius:50%; background:#fff; border:2px solid #3a3a3c; transform:translate(-50%, -50%); }
+.stn.plan { border-color:var(--faint); }
+.leaflet-container { font-family:Manrope, sans-serif; }
+.leaflet-bar a, .loc { width:40px !important; height:40px !important; line-height:40px !important; display:flex !important; align-items:center; justify-content:center; color:var(--ink) !important; }
+.leaflet-bar { border:0 !important; box-shadow:0 1px 6px rgba(0,0,0,.2) !important; border-radius:12px !important; overflow:hidden; }
+
+/* barra inferior (telemóvel) */
+#tabs { display:none; }
+@media (max-width: 900px) {
+  .ibtn .lbl { display:none; }
+  .ibtn { width:40px; padding:0; justify-content:center; }
+  main { display:block; height:auto; }
+  #list { padding:16px 16px calc(84px + env(safe-area-inset-bottom)); overflow:visible; }
+  #map { display:none; position:fixed; left:0; right:0; top:var(--top-h, 120px); bottom:calc(56px + env(safe-area-inset-bottom)); height:auto; }
+  body.ver-mapa #list { display:none; }
+  body.ver-mapa #map { display:block; }
+  #tabs { display:grid; grid-template-columns:1fr 1fr; position:fixed; left:0; right:0; bottom:0; z-index:1000; background:#fff;
+          border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  #tabs button { height:56px; border:0; background:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+                 font-size:11px; font-weight:700; color:var(--faint); }
+  #tabs button.on { color:var(--ink); }
+}
+@media (prefers-reduced-motion: no-preference) { .chip, .acts button, .seg button { transition:background .15s, color .15s; } }
+:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 </style>
 </head>
 <body>
-<header>
-  <h1><img src="tilo-icon.svg" alt="" style="width:26px;height:26px;vertical-align:-6px;margin-right:8px">tilo</h1>
-  <button id="btn-locais">📍 Os meus locais</button>
-  <button id="btn-filtros">Filtros</button>
-  <span class="meta" id="meta"></span>
-</header>
-<div class="filters" id="filters">
-  <label>Mostrar
-    <select id="f-estado">
-      <option value="aprovados">Aprovados</option>
-      <option value="favoritos">Favoritos</option>
-      <option value="rejeitados">Rejeitados</option>
-      <option value="retirados">Retirados / vendidos</option>
-      <option value="descartados">Descartados por mim</option>
-      <option value="todos">Todos ativos</option>
-    </select></label>
-  <label>Pontuação mín. <input type="number" id="f-score" value="0" min="0" max="100" step="5" style="width:64px"></label>
-  <label>Preço máx. <input type="number" id="f-preco" step="10000" style="width:100px"></label>
-  <label>Tipologia <select id="f-tip"><option value="">T2+</option><option value="3">T3+</option></select></label>
-  <label><input type="checkbox" id="f-wc"> 2+ casas de banho</label>
-  <label><input type="checkbox" id="f-part"> Só particulares</label>
-  <label><input type="checkbox" id="f-novos"> Novos (7 dias)</label>
-  <label><input type="checkbox" id="f-desc"> Com descida de preço</label>
-  <label>Ordenar <select id="f-ord">
-      <option value="score">Pontuação</option><option value="preco">Preço</option>
-      <option value="m2">Preço/m² vs zona</option><option value="novos">Mais recentes</option><option value="metro">Metro mais perto</option>
-    </select></label>
-  <span class="meta" id="count"></span>
-</div>
-<div id="picking">Toca no mapa para escolher o local</div>
-<div id="locais"><div class="box">
-  <h2>Os meus locais</h2>
-  <div class="src">Trabalho, casa dos pais, ginásio… Em cada casa vês quanto tempo demoras até cada um.</div>
-  <ul id="lista-locais" style="list-style:none;padding:0"></ul>
-  <input type="text" id="novo-nome" placeholder="Nome (ex.: Trabalho)">
-  <input type="text" id="novo-morada" placeholder="Morada (ex.: Av. da Liberdade 110)">
-  <div id="sugestoes"></div>
-  <div style="display:flex;gap:6px;margin-top:6px"><button id="btn-pesquisar">Procurar morada</button><button id="btn-mapa">Escolher no mapa</button></div>
-  <h2 style="margin-top:16px">Hora a considerar</h2>
-  <div class="modo" id="modo">
-    <button data-m="normal">Fora de ponta</button><button data-m="manha">Ponta da manhã (ida)</button><button data-m="tarde">Ponta da tarde (volta)</button>
+<header class="top" id="top">
+  <div class="bar">
+    <div class="brand"><img src="tilo-icon.svg" alt="">tilo</div>
+    <button class="ibtn" id="btn-locais" aria-label="Os meus locais"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="lbl">Os meus locais</span></button>
+    <button class="ibtn" id="btn-filtros" aria-label="Filtros"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="lbl">Filtros</span></button>
   </div>
-  <div class="src">Carro: na hora de ponta somamos o trânsito típico de Lisboa (estimativa). Metro: estimativa por estações. Para o tempo exato com autocarros e comboios, usa o link do Google Maps.</div>
-  <div style="text-align:right;margin-top:12px"><button class="primary" id="btn-fechar">Fechar</button></div>
-</div></div>
-<nav id="tabs"><button id="t-lista" class="on">Lista</button><button id="t-mapa">Mapa</button></nav>
+  <div class="chips" id="chips">
+    <button class="chip on" data-v="aprovados">Recomendadas</button>
+    <button class="chip" data-v="favoritos">Favoritas</button>
+    <button class="chip" data-v="novos">Novas</button>
+    <button class="chip" data-v="baixaram">Baixaram de preço</button>
+    <button class="chip" data-v="todos">Todas</button>
+    <button class="chip" data-v="rejeitados">Fora dos critérios</button>
+    <button class="chip" data-v="retirados">Retiradas</button>
+    <button class="chip" data-v="descartados">Descartadas</button>
+  </div>
+  <div class="count" id="count"></div>
+</header>
+
 <main>
   <div id="list"></div>
   <div id="map"></div>
 </main>
+
+<nav id="tabs">
+  <button id="t-lista" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista</button>
+  <button id="t-mapa"><svg class="i" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Mapa</button>
+</nav>
+
+<div class="sheet" id="filtros"><div class="panel">
+  <div class="grab"></div>
+  <h2>Filtros</h2>
+  <p class="sub" id="meta"></p>
+  <div class="field"><label for="f-ord">Ordenar por</label>
+    <select id="f-ord"><option value="score">Pontuação</option><option value="preco">Preço</option><option value="m2">Preço/m² face à zona</option><option value="novos">Mais recentes</option><option value="metro">Metro mais perto</option></select></div>
+  <div class="field"><label for="f-preco">Preço máximo (€)</label><input type="number" id="f-preco" step="10000" inputmode="numeric"></div>
+  <div class="field"><label for="f-score">Pontuação mínima</label><input type="number" id="f-score" value="0" min="0" max="100" step="5" inputmode="numeric"></div>
+  <div class="field"><label for="f-tip">Tipologia</label><select id="f-tip"><option value="">T2 ou maior</option><option value="3">T3 ou maior</option></select></div>
+  <div class="field"><label for="f-wc">Duas ou mais casas de banho</label><input type="checkbox" id="f-wc"></div>
+  <div class="field"><label for="f-part">Só particulares</label><input type="checkbox" id="f-part"></div>
+  <button class="primary" data-close>Ver resultados</button>
+</div></div>
+
+<div class="sheet" id="locais"><div class="panel">
+  <div class="grab"></div>
+  <h2>Os meus locais</h2>
+  <p class="sub">Em cada casa vês quanto tempo demoras até cada local.</p>
+  <ul id="lista-locais"></ul>
+  <input class="text" type="text" id="novo-nome" placeholder="Nome, por exemplo Trabalho">
+  <input class="text" type="text" id="novo-morada" placeholder="Morada">
+  <div id="sugestoes"></div>
+  <div class="row2"><button class="secondary" id="btn-pesquisar">Procurar morada</button><button class="secondary" id="btn-mapa">Escolher no mapa</button></div>
+  <h2 style="font-size:16px;margin-top:24px">Hora da viagem</h2>
+  <div class="seg" id="modo"><button data-m="normal">Fora de ponta</button><button data-m="manha">Manhã, ida</button><button data-m="tarde">Tarde, volta</button></div>
+  <p class="small">Carro na hora de ponta e metro são estimativas. Para autocarros e horários exatos, cada trajeto tem um link para o Google Maps.</p>
+  <button class="primary" data-close>Concluído</button>
+</div></div>
+<div id="picking">Toca no mapa para marcar o local</div>
+
 <script>
+{
 const D = /*__DADOS__*/null;
 const SRC = {imovirtual:"Imovirtual", casasapo:"Casa Sapo", olx:"OLX", idealista:"Idealista"};
+const $ = id => document.getElementById(id);
 const marks = JSON.parse(localStorage.getItem("casas-marks") || "{}");
 const saveMarks = () => localStorage.setItem("casas-marks", JSON.stringify(marks));
-const eur = n => n == null ? "?" : n.toLocaleString("pt-PT") + " €";
-const color = s => s >= 70 ? "#1f7a4d" : s >= 50 ? "#b7791f" : "#b42318";
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = (n, d = 0) => n.toLocaleString("pt-PT", {maximumFractionDigits: d, minimumFractionDigits: d});
+const eur = n => n == null ? "" : num(n) + " €";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const daysAgo = iso => iso ? Math.floor((Date.now() - new Date(iso)) / 864e5) : null;
+const tier = s => s >= 70 ? "hi" : s >= 50 ? "" : "lo";
+const isPhone = () => matchMedia("(max-width: 900px)").matches;
+let vista = "aprovados";
 
-document.getElementById("meta").textContent =
-  `Atualizado ${new Date(D.gerado_em).toLocaleString("pt-PT")} · ` +
-  Object.entries(D.relatorio || {}).map(([k, r]) => `${SRC[k] || k}: ${r.ok ? r.encontrados + " anúncios" : "erro"}`).join(" · ");
-document.getElementById("f-preco").value = D.orcamento;
+const setTopH = () => document.documentElement.style.setProperty("--top-h", $("top").offsetHeight + "px");
+new ResizeObserver(setTopH).observe($("top"));
 
+$("meta").textContent = "Atualizado " + new Date(D.gerado_em).toLocaleString("pt-PT", {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
+$("f-preco").value = D.orcamento;
+
+// ---------- mapa ----------
 const map = L.map("map", {zoomControl: false}).setView([38.7253, -9.15], 13);
 L.control.zoom({position: "bottomright"}).addTo(map);
-// Mapa base OpenFreeMap (grátis, sem chave). Se falhar, usa o OpenStreetMap normal.
 try {
-  L.maplibreGL({style: "https://tiles.openfreemap.org/styles/liberty",
+  L.maplibreGL({style: "https://tiles.openfreemap.org/styles/positron",
     attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 } catch (e) {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© OpenStreetMap"}).addTo(map);
 }
-const metroLayer = L.layerGroup().addTo(map);
 const ST = Object.fromEntries((D.metro || []).map(s => [s.name, s]));
+const metroLayer = L.layerGroup().addTo(map);
 (D.linhas || []).forEach(l => {
   const pts = [...(l.prefix || []), ...l.stations].map(n => ST[n]).filter(Boolean).map(s => [s.lat, s.lon]);
-  L.polyline(pts, {color: l.color, weight: 4, opacity: l.planned ? .45 : .85, dashArray: l.planned ? "6 6" : null, interactive: false}).addTo(metroLayer);
+  L.polyline(pts, {color: l.color, weight: 3, opacity: l.planned ? .4 : .75, dashArray: l.planned ? "5 6" : null, interactive: false}).addTo(metroLayer);
 });
 (D.metro || []).forEach(st => L.marker([st.lat, st.lon], {
-  icon: L.divIcon({className: "", html: `<div class="metro-m ${st.planned ? "plan" : ""}">M</div>`, iconSize: [0, 0]}),
-  zIndexOffset: -500, interactive: true
-}).bindTooltip(st.name + (st.planned ? " (em obra)" : ""), {direction: "top"}).addTo(metroLayer));
-L.marker([38.7253, -9.15], {icon: L.divIcon({className: "", html: '<div class="pin" style="--c:#1d1d1b">Marquês</div>', iconSize: [0, 0]}), zIndexOffset: -400}).addTo(map);
+  icon: L.divIcon({className: "", html: `<div class="stn ${st.planned ? "plan" : ""}"></div>`, iconSize: [0, 0]}), zIndexOffset: -500
+}).bindTooltip("Metro " + st.name + (st.planned ? " (em obra)" : ""), {direction: "top"}).addTo(metroLayer));
+L.marker([38.7253, -9.15], {icon: L.divIcon({className: "", html: '<div class="pin place">Marquês</div>', iconSize: [0, 0]}), zIndexOffset: -400}).addTo(map);
 const Locate = L.Control.extend({options: {position: "bottomright"}, onAdd() {
-  const b = L.DomUtil.create("a", "leaflet-bar"); b.href = "#"; b.title = "A minha localização";
-  b.style.cssText = "background:#fff;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:18px;text-decoration:none";
-  b.textContent = "◎";
-  L.DomEvent.on(b, "click", e => { L.DomEvent.preventDefault(e); map.locate({setView: true, maxZoom: 16}); });
-  return b; }});
+  const w = L.DomUtil.create("div", "leaflet-bar"), b = L.DomUtil.create("a", "loc", w);
+  b.href = "#"; b.title = "A minha localização"; b.setAttribute("aria-label", "A minha localização");
+  b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>';
+  L.DomEvent.on(b, "click", e => { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); map.locate({setView: true, maxZoom: 16}); });
+  return w; }});
 map.addControl(new Locate());
-map.on("locationfound", e => L.circleMarker(e.latlng, {radius: 7, color: "#fff", weight: 2, fillColor: "#1a73e8", fillOpacity: 1}).addTo(map));
-const kEur = n => n == null ? "?" : n >= 1e6 ? (n / 1e6).toFixed(2).replace(".", ",") + "M" : Math.round(n / 1000) + "k";
+map.on("locationfound", e => L.circleMarker(e.latlng, {radius: 7, color: "#fff", weight: 3, fillColor: "#0a0a0a", fillOpacity: 1}).addTo(map));
+const kEur = n => n == null ? "" : n >= 1e6 ? num(n / 1e6, 2) + "M" : Math.round(n / 1000) + "k";
 const layer = L.layerGroup().addTo(map);
 
+// ---------- lista ----------
 function filtered() {
-  const v = id => document.getElementById(id);
-  const estado = v("f-estado").value, smin = +v("f-score").value || 0, pmax = +v("f-preco").value || Infinity;
-  const tip = +v("f-tip").value || 0;
-  let xs = D.imoveis.filter(p => {
-    const m = marks[p.id] || {};
-    if (estado === "aprovados" && (p.rejeitado || p.status !== "ativo" || m.descartado)) return false;
-    if (estado === "favoritos" && !m.favorito) return false;
-    if (estado === "rejeitados" && (!p.rejeitado || p.status !== "ativo")) return false;
-    if (estado === "retirados" && p.status !== "retirado") return false;
-    if (estado === "descartados" && !m.descartado) return false;
-    if (estado === "todos" && p.status !== "ativo") return false;
+  const smin = +$("f-score").value || 0, pmax = +$("f-preco").value || Infinity, tip = +$("f-tip").value || 0;
+  const xs = D.imoveis.filter(p => {
+    const m = marks[p.id] || {}, ativo = p.status === "ativo", ok = ativo && !p.rejeitado && !m.descartado;
+    const pass = {aprovados: ok, favoritos: !!m.favorito, novos: ok && daysAgo(p.first_seen) <= 7, baixaram: ativo && p.price_drops > 0,
+                  todos: ativo, rejeitados: ativo && p.rejeitado, retirados: !ativo, descartados: !!m.descartado}[vista];
+    if (!pass) return false;
     if (p.score < smin || (p.price || 0) > pmax) return false;
     if (tip && (p.rooms || 0) < tip) return false;
-    if (v("f-wc").checked && !(p.bathrooms >= 2)) return false;
-    if (v("f-part").checked && p.seller_type !== "particular") return false;
-    if (v("f-novos").checked && !(daysAgo(p.first_seen) <= 7)) return false;
-    if (v("f-desc").checked && !p.price_drops) return false;
+    if ($("f-wc").checked && !(p.bathrooms >= 2)) return false;
+    if ($("f-part").checked && p.seller_type !== "particular") return false;
     return true;
   });
-  const ord = v("f-ord").value;
   const key = {score: p => -p.score, preco: p => p.price || 1e12,
                m2: p => p.preco_m2 && p.mediana_zona_m2 ? p.preco_m2 / p.mediana_zona_m2 : 9,
-               novos: p => -(new Date(p.first_seen)), metro: p => p.metro.minutos ?? 99}[ord];
+               novos: p => -new Date(p.first_seen), metro: p => p.metro.minutos ?? 99}[$("f-ord").value];
   return xs.sort((a, b) => key(a) - key(b));
 }
 
+const LABEL = {metro: "Metro", marques: "Marquês", casas_de_banho: "Casas de banho", elevador_andar: "Elevador e andar", preco_m2: "Preço/m²", oportunidade: "Oportunidade"};
+const MAX = {metro: 22, marques: 18, casas_de_banho: 18, elevador_andar: 10, preco_m2: 17, oportunidade: 15};
+const heart = '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg>';
+
 function card(p) {
   const m = marks[p.id] || {};
+  const specs = [p.rooms != null && "T" + p.rooms, p.area && Math.round(p.area) + " m²", p.bathrooms && p.bathrooms + " WC",
+                 p.floor != null && (p.floor === 0 ? "R/C" : p.floor + ".º andar"), p.lift === true && "Elevador", p.lift === false && "Sem elevador"].filter(Boolean);
+  const where = [p.parish, p.location_unknown ? "Localização por confirmar" : `Metro ${p.metro.estacao}, ${Math.round(p.metro.minutos)} min`].filter(Boolean).join(" · ");
+  const diff = p.preco_m2 && p.mediana_zona_m2 ? Math.round(100 * (p.preco_m2 / p.mediana_zona_m2 - 1)) : null;
   const tags = [];
-  if (daysAgo(p.first_seen) <= 7) tags.push(`<span class="tag ok">novo</span>`);
-  if (p.seller_type === "particular") tags.push(`<span class="tag ok">particular</span>`);
-  if (p.language === "en") tags.push(`<span class="tag ok">anúncio em inglês</span>`);
-  if (p.price_drops) tags.push(`<span class="tag ok">baixou ${p.price_max_seen ? Math.round(100 * (p.price_max_seen - p.price) / p.price_max_seen) + "%" : ""}</span>`);
-  if (p.suite) tags.push(`<span class="tag">suite</span>`);
+  if (daysAgo(p.first_seen) <= 7) tags.push(`<span class="tag dark">Nova</span>`);
+  if (p.price_drops && p.price_max_seen) tags.push(`<span class="tag dark">Baixou ${Math.round(100 * (p.price_max_seen - p.price) / p.price_max_seen)}%</span>`);
+  if (diff != null && diff <= -10) tags.push(`<span class="tag">${-diff}% abaixo da zona</span>`);
+  if (p.suite) tags.push(`<span class="tag">Suite</span>`);
+  if (p.seller_type === "particular") tags.push(`<span class="tag">Particular</span>`);
+  if (p.language === "en") tags.push(`<span class="tag">Anúncio em inglês</span>`);
   if (p.anuncios.length > 1) tags.push(`<span class="tag">${p.anuncios.length} sites</span>`);
-  p.motivos_rejeicao.forEach(r => tags.push(`<span class="tag bad">${esc(r)}</span>`));
-  p.avisos.forEach(r => tags.push(`<span class="tag warn">${esc(r)}</span>`));
-  const andar = p.floor == null ? "andar ?" : p.floor === 0 ? "r/c" : p.floor + ".º";
-  const elev = p.lift === true ? "c/ elevador" : p.lift === false ? "sem elevador" : "elevador ?";
-  const parts = Object.entries(p.score_parts).map(([k, v]) => {
-    const max = {metro:22, marques:18, casas_de_banho:18, elevador_andar:10, preco_m2:17, oportunidade:15}[k] || 20;
-    const label = {metro:"Metro", marques:"Perto do Marquês", casas_de_banho:"Casas de banho", elevador_andar:"Elevador / andar", preco_m2:"Preço/m² vs zona", oportunidade:"Sinais de oportunidade"}[k] || k;
-    return `<tr><td>${label}</td><td><div class="bar"><i style="width:${100 * v / max}%"></i></div></td><td>${v} / ${max}</td></tr>`;
-  }).join("");
+  const nw = p.avisos.length + p.motivos_rejeicao.length;
+  if (nw) tags.push(`<span class="tag note">${nw} ${nw > 1 ? "avisos" : "aviso"}</span>`);
+  return `<article class="card ${m.open ? "open" : ""}" id="c-${CSS.escape(p.id)}" data-id="${esc(p.id)}">
+    <div class="ph"><button class="hit" data-toggle style="height:100%">${p.photos[0] ? `<img loading="lazy" src="${esc(p.photos[0])}" alt="">` : ""}</button>
+      <span class="score ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)}</span>
+      <button class="fav ${m.favorito ? "on" : ""}" data-act="favorito" aria-label="Favorita">${heart}</button></div>
+    <button class="hit body" data-toggle>
+      <div class="l1"><span class="price">${eur(p.price)}</span>${p.preco_m2 ? `<span class="m2"><b>${num(p.preco_m2)} €</b>/m²</span>` : ""}</div>
+      <div class="where">${esc(where)}</div>
+      <div class="specs">${specs.map(s => `<span>${esc(s)}</span>`).join("")}</div>
+      <div class="tags">${tags.join("")}</div>
+    </button>
+    <div class="detail" data-detail></div>
+  </article>`;
+}
+
+function detail(p) {
+  const m = marks[p.id] || {};
+  const parts = Object.entries(p.score_parts).map(([k, v]) =>
+    `<span>${LABEL[k] || k}</span><div class="track"><i style="width:${Math.round(100 * v / (MAX[k] || 20))}%"></i></div><span class="v">${num(v)} / ${MAX[k] || 20}</span>`).join("");
+  const warns = [...p.motivos_rejeicao.map(r => `<li class="bad">${esc(r)}</li>`), ...p.avisos.map(r => `<li>${esc(r)}</li>`)].join("");
+  const fact = (k, v) => v ? `<div><span>${k}</span>${esc(v)}</div>` : "";
+  const diff = p.preco_m2 && p.mediana_zona_m2 ? Math.round(100 * (p.preco_m2 / p.mediana_zona_m2 - 1)) : null;
   const ads = p.anuncios.map(a => {
-    const h = (a.history || []).map(([d, pr]) => `${new Date(d).toLocaleDateString("pt-PT")}: ${eur(pr)}`).join(" → ");
-    return `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${SRC[a.source] || a.source}</a> ${eur(a.price)} ${a.status === "retirado" ? "(retirado)" : ""} <span class="src">${h}</span></li>`;
+    const h = (a.history || []).filter(x => x[1]).map(([d, pr]) => `${new Date(d).toLocaleDateString("pt-PT", {day: "numeric", month: "short"})} ${eur(pr)}`).join(" → ");
+    return `<li><div><a href="${esc(a.url)}" target="_blank" rel="noopener" class="lnk">${SRC[a.source] || esc(a.source)}</a>${a.status === "retirado" ? " (retirado)" : ""}<div class="h">${h}</div></div><b>${eur(a.price)}</b></li>`;
   }).join("");
-  const futuro = p.metro_futuro ? ` (futura: ${esc(p.metro_futuro.estacao)}, ${p.metro_futuro.minutos} min)` : "";
-  return `<div class="card ${m.open ? "open" : ""}" id="c-${CSS.escape(p.id)}" data-id="${esc(p.id)}">
-    <div class="row">
-      <img class="thumb" loading="lazy" src="${esc(p.photos[0] || "")}" alt="">
-      <div class="info">
-        <div class="top"><span class="price">${eur(p.price)}</span><span class="score" style="background:${color(p.score)}">${p.score}</span></div>
-        <div>${esc(p.title)}</div>
-        <div class="facts">T${p.rooms ?? "?"} · ${p.area ? Math.round(p.area) + " m²" : "? m²"} · ${p.bathrooms ?? "?"} WC · ${andar} ${elev}<br>
-          ${p.location_unknown ? "Localização desconhecida" : `Metro ${esc(p.metro.estacao)} ${p.metro.minutos} min · Marquês ${p.marques_km} km`}${p.preco_m2 ? ` · ${eur(p.preco_m2)}/m² (zona ${eur(p.mediana_zona_m2)})` : ""}</div>
-        <div class="tags">${tags.join("")}</div>
-      </div>
+  return `
+    ${p.title ? `<p class="ttl">${esc(p.title)}</p>` : ""}
+    <div class="gal">${p.photos.slice(0, 20).map(u => `<img loading="lazy" src="${esc(u)}" alt="">`).join("")}</div>
+    <div class="acts">
+      <button data-act="favorito" class="${m.favorito ? "on" : ""}">Favorita</button>
+      <button data-act="visitado" class="${m.visitado ? "on" : ""}">Visitada</button>
+      <button data-act="descartado" class="${m.descartado ? "on" : ""}">Descartar</button>
     </div>
-    <div class="detail">
-      <div class="photos">${p.photos.slice(0, 15).map(u => `<img loading="lazy" src="${esc(u)}" alt="">`).join("")}</div>
-      <div class="actions">
-        <button data-act="favorito" class="${m.favorito ? "on" : ""}">★ Favorito</button>
-        <button data-act="descartado" class="${m.descartado ? "on" : ""}">Descartar</button>
-        <button data-act="visitado" class="${m.visitado ? "on" : ""}">Visitado</button>
-      </div>
-      <table class="parts">${parts}</table>
-      <div class="src">Metro mais perto: ${esc(p.metro.estacao)}, ~${p.metro.minutos} min a pé (estimativa)${futuro}.
-        ${p.parish ? "Zona: " + esc(p.parish) + "." : ""} ${p.seller_type ? "Vendedor: " + p.seller_type + (p.agency ? " (" + esc(p.agency) + ")" : "") + "." : ""}
-        ${p.dias_a_venda != null ? "À venda há " + p.dias_a_venda + " dias." : ""} ${p.floor_plan ? "Tem planta." : ""}</div>
-      <div class="trips" data-trips="${esc(p.id)}"></div>
-      <div class="gm"><a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Abrir no Google Maps</a><a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}" target="_blank" rel="noopener">Street View</a></div>
-      <ul class="ads">${ads}</ul>
-      <div class="desc">${esc(p.descricao)}</div>
-    </div>
-  </div>`;
+    <div class="sec"><h3>Pontuação ${Math.round(p.score)} em 100</h3><div class="parts">${parts}</div></div>
+    ${warns ? `<div class="sec"><h3>A confirmar</h3><ul class="warn">${warns}</ul></div>` : ""}
+    <div class="sec"><h3>Detalhes</h3><div class="facts">
+      ${fact("Metro mais perto", p.location_unknown ? "" : `${p.metro.estacao}, ${Math.round(p.metro.minutos)} min a pé`)}
+      ${fact("Distância ao Marquês", p.marques_km != null ? num(p.marques_km, 1) + " km" : "")}
+      ${fact("Metro futuro", p.metro_futuro ? `${p.metro_futuro.estacao}, ${Math.round(p.metro_futuro.minutos)} min` : "")}
+      ${fact("Preço face à zona", diff != null ? (diff <= 0 ? -diff + "% abaixo" : diff + "% acima") + ` (zona ${num(p.mediana_zona_m2)} €/m²)` : "")}
+      ${fact("À venda há", p.dias_a_venda != null ? p.dias_a_venda + " dias" : "")}
+      ${fact("Vendedor", p.seller_type === "particular" ? "Particular" : p.agency || "")}
+      ${fact("Planta", p.floor_plan ? "Sim" : "Não")}
+    </div></div>
+    <div class="sec"><h3>Trajetos</h3><div class="trips"></div></div>
+    <div class="sec"><h3>Ver a zona</h3><div class="links">
+      <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}">Google Maps</a>
+      <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}">Street View</a></div></div>
+    <div class="sec"><h3>Anúncios</h3><ul class="ads">${ads}</ul></div>
+    ${p.descricao ? `<div class="sec"><h3>Descrição</h3><div class="desc">${esc(p.descricao)}</div></div>` : ""}`;
+}
+
+function openCard(c, p) {
+  c.classList.add("open");
+  const d = c.querySelector("[data-detail]");
+  if (!d.innerHTML) d.innerHTML = detail(p);
+  fillTrips(d.querySelector(".trips"), p);
 }
 
 function render() {
   const xs = filtered();
-  document.getElementById("count").textContent = `${xs.length} imóveis`;
-  document.getElementById("list").innerHTML = xs.length ? xs.slice(0, 300).map(card).join("") : `<div class="empty">Nada com estes filtros.</div>`;
+  $("count").textContent = xs.length === 1 ? "1 casa" : `${num(xs.length)} casas`;
+  $("list").innerHTML = xs.length ? xs.slice(0, 200).map(card).join("") : `<div class="empty">Nenhuma casa com estes filtros.</div>`;
   drawMap(xs);
-  [...document.querySelectorAll(".card.open")].slice(0, 5).forEach(c => {
-    const p = D.imoveis.find(x => x.id === c.dataset.id); if (p) fillTrips(c.querySelector(".trips"), p); });
+  [...document.querySelectorAll(".card.open")].slice(0, 5).forEach(c => { const p = D.imoveis.find(x => x.id === c.dataset.id); if (p) openCard(c, p); });
 }
 let lastXs = [], lastBig = null;
 function drawMap(xs) {
   lastXs = xs; lastBig = map.getZoom() >= 15;
   layer.clearLayers();
   xs.forEach(p => {
-    const big = map.getZoom() >= 15;
+    const t = tier(p.score);
     L.marker([p.lat, p.lon], {icon: L.divIcon({className: "", iconSize: [0, 0],
-        html: big ? `<div class="pin" style="--c:${color(p.score)}">${kEur(p.price)}</div>` : `<div class="dot" style="--c:${color(p.score)}"></div>`}),
-        riseOnHover: true, zIndexOffset: Math.round(p.score * 10)})
-      .addTo(layer).bindTooltip(`T${p.rooms ?? "?"} · ${p.area ? Math.round(p.area) + " m²" : ""} · nota ${p.score}`, {direction: "top"})
-      .on("click", () => { if (document.body.classList.contains("ver-mapa")) tab(false); const el = document.getElementById("c-" + CSS.escape(p.id)); if (el) { el.classList.add("open"); el.scrollIntoView({behavior: "smooth", block: "start"}); } });
+        html: lastBig ? `<div class="pin ${t}">${kEur(p.price)}</div>` : `<div class="dot ${t}"></div>`}), riseOnHover: true, zIndexOffset: Math.round(p.score * 10)})
+      .addTo(layer).bindTooltip(`${eur(p.price)} · T${p.rooms ?? ""} · ${Math.round(p.score)} pontos`, {direction: "top"})
+      .on("click", () => {
+        if (picking) return;
+        if (document.body.classList.contains("ver-mapa")) tab(false);
+        const el = document.getElementById("c-" + CSS.escape(p.id));
+        if (el) { openCard(el, p); marks[p.id] = {...(marks[p.id] || {}), open: true}; saveMarks(); el.scrollIntoView({behavior: "smooth", block: "start"}); }
+      });
   });
 }
 
-document.getElementById("list").addEventListener("click", e => {
+$("list").addEventListener("click", e => {
   const c = e.target.closest(".card"); if (!c) return;
-  const id = c.dataset.id, btn = e.target.closest("button[data-act]");
+  const id = c.dataset.id, p = D.imoveis.find(x => x.id === id);
   marks[id] = marks[id] || {};
-  const ver = e.target.closest("button[data-ver]");
-  if (ver) { const p = D.imoveis.find(x => x.id === id); showRoute(p, locais[+ver.dataset.ver]); return; }
-  if (btn) { const a = btn.dataset.act; marks[id][a] = !marks[id][a]; btn.classList.toggle("on"); saveMarks(); return; }
-  if (e.target.closest(".detail")) return;
-  c.classList.toggle("open"); marks[id].open = c.classList.contains("open"); saveMarks();
-  const p = D.imoveis.find(x => x.id === id);
-  if (p && marks[id].open) { map.setView([p.lat, p.lon], 15); fillTrips(c.querySelector(".trips"), p); }
+  const ver = e.target.closest("[data-ver]");
+  if (ver) { showRoute(p, locais[+ver.dataset.ver]); return; }
+  const act = e.target.closest("[data-act]");
+  if (act) { const a = act.dataset.act; marks[id][a] = !marks[id][a]; saveMarks();
+    c.querySelectorAll(`[data-act="${a}"]`).forEach(b => b.classList.toggle("on", marks[id][a])); return; }
+  if (!e.target.closest("[data-toggle]")) return;
+  if (c.classList.contains("open")) { c.classList.remove("open"); marks[id].open = false; }
+  else { openCard(c, p); marks[id].open = true; if (!isPhone()) map.setView([p.lat, p.lon], 15); }
+  saveMarks();
 });
-document.querySelectorAll(".filters select, .filters input").forEach(el => el.addEventListener("change", render));
-// ---------- Os meus locais e trajetos ----------
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return;
+  vista = b.dataset.v; document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); render(); $("list").scrollTop = 0; });
+document.querySelectorAll("#filtros select, #filtros input").forEach(el => el.addEventListener("change", render));
+const sheet = (id, show) => $(id).classList.toggle("show", show);
+document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", e => { if (e.target === s || e.target.closest("[data-close]")) { sheet(s.id, false); render(); } }));
+$("btn-filtros").addEventListener("click", () => sheet("filtros", true));
+
+// ---------- os meus locais e trajetos ----------
 const routeLayer = L.layerGroup().addTo(map);
 let locais = JSON.parse(localStorage.getItem("tilo-locais") || "[]");
 let modo = localStorage.getItem("tilo-modo") || "normal";
 const saveLocais = () => localStorage.setItem("tilo-locais", JSON.stringify(locais));
-const CAR_PEAK = {normal: 1.0, manha: 1.6, tarde: 1.5};       // trânsito típico de Lisboa (estimativa)
-const METRO_WAIT = {normal: 5, manha: 3, tarde: 3};           // espera média em minutos
+const CAR_PEAK = {normal: 1.0, manha: 1.6, tarde: 1.5};   // trânsito típico de Lisboa (estimativa)
+const METRO_WAIT = {normal: 5, manha: 3, tarde: 3};       // espera média em minutos
 const hav = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const walkMin = m => m * 1.3 / 80;
-
-// grafo do metro (só linhas abertas): 2 min entre estações, 4 min por mudança de linha
 const GRAPH = {};
 (D.linhas || []).filter(l => !l.planned).forEach(l => {
   const seq = [...(l.prefix || []), ...l.stations];
@@ -357,85 +468,84 @@ function metroTrip(la1, lo1, la2, lo2, m) {
 async function osrm(profile, a, b) {
   const key = `tilo-r-${profile}-${a.map(x => x.toFixed(4))}-${b.map(x => x.toFixed(4))}`;
   const c = localStorage.getItem(key); if (c) return JSON.parse(c);
-  const url = `https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
-  const r = await fetch(url).then(r => r.json());
+  const r = await fetch(`https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`).then(r => r.json());
   if (!r.routes || !r.routes.length) throw new Error("sem rota");
   const out = {min: r.routes[0].duration / 60, km: r.routes[0].distance / 1000, geo: r.routes[0].geometry.coordinates.map(([x, y]) => [y, x])};
   try { localStorage.setItem(key, JSON.stringify(out)); } catch (_) {}
   return out;
 }
-const fmt = m => m >= 60 ? Math.floor(m / 60) + "h" + String(Math.round(m % 60)).padStart(2, "0") : Math.round(m) + " min";
+const fmt = m => m >= 60 ? Math.floor(m / 60) + " h " + String(Math.round(m % 60)).padStart(2, "0") : Math.round(m) + " min";
+const ends = (p, l) => modo === "tarde" ? [[l.lat, l.lon], [p.lat, p.lon]] : [[p.lat, p.lon], [l.lat, l.lon]];
 async function fillTrips(el, p) {
-  if (!locais.length) { el.innerHTML = `<div class="src">Adiciona os teus locais (📍 Os meus locais) para veres aqui os tempos de viagem.</div>`; return; }
-  const label = {normal: "fora de ponta", manha: "ponta da manhã, casa → local", tarde: "ponta da tarde, local → casa"}[modo];
-  el.innerHTML = `<div class="src">Trajetos (${label})</div>` + locais.map((l, i) => `<div class="trip" data-i="${i}"><b>${esc(l.nome)}</b>
-    <span class="m" data-k="car">🚗 …</span><span class="m" data-k="foot">🚶 …</span><span class="m" data-k="metro">🚇 …</span>
-    <button data-ver="${i}">Ver no mapa</button><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${modo === "tarde" ? l.lat + "," + l.lon : p.lat + "," + p.lon}&destination=${modo === "tarde" ? p.lat + "," + p.lon : l.lat + "," + l.lon}&travelmode=transit">Transportes no Google Maps</a></div>`).join("");
+  if (!el) return;
+  if (!locais.length) { el.innerHTML = `<button class="lnk" data-open-locais>Adiciona o trabalho ou outros locais</button> para veres aqui os tempos de viagem.`; return; }
+  const label = {normal: "Fora de ponta", manha: "Ponta da manhã, de casa para o local", tarde: "Ponta da tarde, do local para casa"}[modo];
+  el.innerHTML = `<p class="small" style="margin:0 0 4px">${label}</p>` + locais.map((l, i) => {
+    const [a, b] = ends(p, l);
+    return `<div class="trip" data-i="${i}"><span class="nm">${esc(l.nome)}</span><button class="lnk" data-ver="${i}">Ver no mapa</button>
+      <div class="tm"><span>Carro <b data-k="car">…</b></span><span>A pé <b data-k="foot">…</b></span><span>Metro <b data-k="metro">…</b></span>
+      <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${a.join(",")}&destination=${b.join(",")}&travelmode=transit">Transportes</a></div></div>`;
+  }).join("");
   for (const [i, l] of locais.entries()) {
-    const row = el.querySelector(`.trip[data-i="${i}"]`);
-    const [a, b] = modo === "tarde" ? [[l.lat, l.lon], [p.lat, p.lon]] : [[p.lat, p.lon], [l.lat, l.lon]];
-    const mt = metroTrip(a[0], a[1], b[0], b[1], modo);
-    row.querySelector('[data-k="metro"]').textContent = mt.walkOnly ? "🚇 —" : "🚇 ~" + fmt(mt.t);
-    try { const c = await osrm("car", a, b); row.querySelector('[data-k="car"]').textContent = "🚗 " + fmt(c.min * CAR_PEAK[modo]) + ` (${c.km.toFixed(1)} km)`; }
-    catch (_) { row.querySelector('[data-k="car"]').textContent = "🚗 ?"; }
-    try { const f = await osrm("foot", a, b); row.querySelector('[data-k="foot"]').textContent = "🚶 " + fmt(f.min); }
-    catch (_) { row.querySelector('[data-k="foot"]').textContent = "🚶 ?"; }
+    const row = el.querySelector(`.trip[data-i="${i}"]`), [a, b] = ends(p, l), mt = metroTrip(a[0], a[1], b[0], b[1], modo);
+    row.querySelector('[data-k="metro"]').textContent = mt.walkOnly ? "não compensa" : "cerca de " + fmt(mt.t);
+    try { const c = await osrm("car", a, b); row.querySelector('[data-k="car"]').textContent = fmt(c.min * CAR_PEAK[modo]); }
+    catch (_) { row.querySelector('[data-k="car"]').textContent = "indisponível"; }
+    try { const f = await osrm("foot", a, b); row.querySelector('[data-k="foot"]').textContent = fmt(f.min); }
+    catch (_) { row.querySelector('[data-k="foot"]').textContent = "indisponível"; }
   }
 }
 async function showRoute(p, l) {
   routeLayer.clearLayers();
-  const [a, b] = modo === "tarde" ? [[l.lat, l.lon], [p.lat, p.lon]] : [[p.lat, p.lon], [l.lat, l.lon]];
-  const pts = [a, b];
-  try { const c = await osrm("car", a, b); L.polyline(c.geo, {color: "#3D5AFE", weight: 5, opacity: .8}).bindTooltip("Carro").addTo(routeLayer); pts.push(...c.geo); } catch (_) {}
-  try { const f = await osrm("foot", a, b); L.polyline(f.geo, {color: "#2EE6A8", weight: 4, dashArray: "4 6"}).bindTooltip("A pé").addTo(routeLayer); } catch (_) {}
+  const [a, b] = ends(p, l), pts = [a, b];
+  try { const c = await osrm("car", a, b); L.polyline(c.geo, {color: "#0a0a0a", weight: 5, opacity: .85}).bindTooltip("Carro").addTo(routeLayer); pts.push(...c.geo); } catch (_) {}
+  try { const f = await osrm("foot", a, b); L.polyline(f.geo, {color: "#6e6e73", weight: 4, dashArray: "2 7", lineCap: "round"}).bindTooltip("A pé").addTo(routeLayer); } catch (_) {}
   const mt = metroTrip(a[0], a[1], b[0], b[1], modo);
-  if (!mt.walkOnly) L.polyline([a, ...mt.path.map(s => [s.lat, s.lon]), b], {color: "#0B1B3F", weight: 3, dashArray: "2 6"}).bindTooltip("Metro: " + mt.path.map(s => s.name).join(" → ")).addTo(routeLayer);
-  L.marker([l.lat, l.lon], {icon: L.divIcon({className: "", iconSize: [0, 0], html: `<div class="pin" style="--c:#0B1B3F">📍 ${esc(l.nome)}</div>`})}).addTo(routeLayer);
-  map.fitBounds(L.latLngBounds(pts), {padding: [40, 40]});
-  if (window.matchMedia("(max-width: 900px)").matches) tab(true);
+  if (!mt.walkOnly) L.polyline([a, ...mt.path.map(s => [s.lat, s.lon]), b], {color: "#0a0a0a", weight: 3, dashArray: "10 6"}).bindTooltip("Metro: " + mt.path.map(s => s.name).join(" → ")).addTo(routeLayer);
+  L.marker([l.lat, l.lon], {icon: L.divIcon({className: "", iconSize: [0, 0], html: `<div class="pin place">${esc(l.nome)}</div>`})}).addTo(routeLayer);
+  if (isPhone()) tab(true);
+  map.fitBounds(L.latLngBounds(pts), {padding: [48, 48]});
 }
 function drawLocais() {
-  document.getElementById("lista-locais").innerHTML = locais.map((l, i) => `<li><span>📍 ${esc(l.nome)} <span class="src">${esc(l.morada || "")}</span></span><button data-del="${i}">Apagar</button></li>`).join("") || `<li class="src">Ainda não tens locais.</li>`;
+  $("lista-locais").innerHTML = locais.map((l, i) => `<li><div><b>${esc(l.nome)}</b><span class="ad">${esc(l.morada || "Marcado no mapa")}</span></div><button data-del="${i}">Apagar</button></li>`).join("");
   document.querySelectorAll("#modo button").forEach(b => b.classList.toggle("on", b.dataset.m === modo));
 }
 function addLocal(lat, lon, morada) {
-  const nome = document.getElementById("novo-nome").value.trim() || "Local " + (locais.length + 1);
+  const nome = $("novo-nome").value.trim() || "Local " + (locais.length + 1);
   locais.push({nome, lat: +lat, lon: +lon, morada}); saveLocais();
-  document.getElementById("novo-nome").value = ""; document.getElementById("novo-morada").value = ""; document.getElementById("sugestoes").innerHTML = "";
-  drawLocais(); render();
+  $("novo-nome").value = ""; $("novo-morada").value = ""; $("sugestoes").innerHTML = "";
+  drawLocais();
 }
-document.getElementById("btn-locais").addEventListener("click", () => { drawLocais(); document.getElementById("locais").classList.add("show"); });
-document.getElementById("btn-fechar").addEventListener("click", () => { document.getElementById("locais").classList.remove("show"); render(); });
-document.getElementById("modo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; modo = b.dataset.m; localStorage.setItem("tilo-modo", modo); drawLocais(); });
-document.getElementById("lista-locais").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; locais.splice(+b.dataset.del, 1); saveLocais(); drawLocais(); });
-document.getElementById("btn-pesquisar").addEventListener("click", async () => {
-  const q = document.getElementById("novo-morada").value.trim(); if (!q) return;
-  const box = document.getElementById("sugestoes"); box.textContent = "A procurar…";
+const openLocais = () => { drawLocais(); sheet("locais", true); };
+$("btn-locais").addEventListener("click", openLocais);
+$("list").addEventListener("click", e => { if (e.target.closest("[data-open-locais]")) openLocais(); });
+$("modo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; modo = b.dataset.m; localStorage.setItem("tilo-modo", modo); drawLocais(); });
+$("lista-locais").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; locais.splice(+b.dataset.del, 1); saveLocais(); drawLocais(); });
+$("btn-pesquisar").addEventListener("click", async () => {
+  const q = $("novo-morada").value.trim(); if (!q) return;
+  const box = $("sugestoes"); box.textContent = "A procurar…";
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=pt&accept-language=pt&q=${encodeURIComponent(q)}`).then(r => r.json());
-    box.innerHTML = r.length ? r.map(x => `<div data-lat="${x.lat}" data-lon="${x.lon}">${esc(x.display_name)}</div>`).join("") : "Não encontrei. Tenta outra forma ou escolhe no mapa.";
-  } catch (_) { box.textContent = "Não foi possível procurar agora. Escolhe no mapa."; }
+    box.innerHTML = r.length ? r.map(x => `<button data-lat="${esc(x.lat)}" data-lon="${esc(x.lon)}">${esc(x.display_name)}</button>`).join("") : `<p class="small">Não encontrei. Tenta escrever de outra forma ou escolhe no mapa.</p>`;
+  } catch (_) { box.innerHTML = `<p class="small">Não foi possível procurar agora. Escolhe no mapa.</p>`; }
 });
-document.getElementById("sugestoes").addEventListener("click", e => { const d = e.target.closest("[data-lat]"); if (d) addLocal(d.dataset.lat, d.dataset.lon, d.textContent.split(",").slice(0, 3).join(",")); });
+$("sugestoes").addEventListener("click", e => { const d = e.target.closest("[data-lat]"); if (d) addLocal(d.dataset.lat, d.dataset.lon, d.textContent.split(",").slice(0, 3).join(",")); });
 let picking = false;
-document.getElementById("btn-mapa").addEventListener("click", () => {
-  picking = true; document.getElementById("locais").classList.remove("show"); document.getElementById("picking").style.display = "block";
-  if (window.matchMedia("(max-width: 900px)").matches) tab(true);
-});
-map.on("click", e => { if (!picking) return; picking = false; document.getElementById("picking").style.display = "none";
-  addLocal(e.latlng.lat, e.latlng.lng, ""); document.getElementById("locais").classList.add("show"); });
-
+$("btn-mapa").addEventListener("click", () => { picking = true; sheet("locais", false); $("picking").style.display = "block"; if (isPhone()) tab(true); });
+map.on("click", e => { if (!picking) return; picking = false; $("picking").style.display = "none"; addLocal(e.latlng.lat, e.latlng.lng, ""); openLocais(); });
 map.on("zoomend", () => { if ((map.getZoom() >= 15) !== lastBig) drawMap(lastXs); });
-document.getElementById("btn-filtros").addEventListener("click", () => document.getElementById("filters").classList.toggle("show"));
+
 function tab(mapa) {
   document.body.classList.toggle("ver-mapa", mapa);
-  document.getElementById("t-mapa").classList.toggle("on", mapa);
-  document.getElementById("t-lista").classList.toggle("on", !mapa);
+  $("t-mapa").classList.toggle("on", mapa);
+  $("t-lista").classList.toggle("on", !mapa);
   if (mapa) setTimeout(() => map.invalidateSize(), 50);
 }
-document.getElementById("t-lista").addEventListener("click", () => tab(false));
-document.getElementById("t-mapa").addEventListener("click", () => tab(true));
+$("t-lista").addEventListener("click", () => tab(false));
+$("t-mapa").addEventListener("click", () => tab(true));
+setTopH();
 render();
+}
 </script>
 </body>
 </html>
