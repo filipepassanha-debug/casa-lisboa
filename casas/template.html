@@ -15,6 +15,9 @@
 <title>Tilo</title>
 <link rel="stylesheet" href="leaflet.css">
 <script src="leaflet.js"></script>
+<link rel="stylesheet" href="maplibre-gl.css">
+<script src="maplibre-gl.js"></script>
+<script src="leaflet-maplibre-gl.js"></script>
 <style>
   :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e4e2dc; --good:#1f7a4d; --mid:#b7791f; --bad:#b42318; --accent:#2457a6; }
   * { box-sizing:border-box; }
@@ -173,10 +176,13 @@ document.getElementById("f-preco").value = D.orcamento;
 
 const map = L.map("map", {zoomControl: false}).setView([38.7253, -9.15], 13);
 L.control.zoom({position: "bottomright"}).addTo(map);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-  maxZoom: 20, subdomains: "abcd",
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'
-}).addTo(map);
+// Mapa base OpenFreeMap (grátis, sem chave). Se falhar, usa o OpenStreetMap normal.
+try {
+  L.maplibreGL({style: "https://tiles.openfreemap.org/styles/liberty",
+    attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+} catch (e) {
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© OpenStreetMap"}).addTo(map);
+}
 const metroLayer = L.layerGroup().addTo(map);
 const ST = Object.fromEntries((D.metro || []).map(s => [s.name, s]));
 (D.linhas || []).forEach(l => {
