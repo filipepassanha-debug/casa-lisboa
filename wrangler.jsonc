@@ -1,0 +1,6 @@
+// Cloudflare Worker que só serve a página estática gerada em site/
+{
+  "name": "casa-lisboa",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" }
+}
