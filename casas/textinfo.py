@@ -129,6 +129,36 @@ def condo_fee(text: str) -> int | None:
     return int(round(v)) if 5 <= v <= 600 else None
 
 
+BUSY = r"(?:almirante reis|fontes pereira de melo|avenida da republica|av\.? da republica|segunda circular|2\.?a circular|avenida de berna|gago coutinho|estados unidos da america|avenida da liberdade|av\.? da liberdade|marques de pombal|campo grande|avenida de ceuta|infante dom henrique|24 de julho|avenida da india|calouste gulbenkian|avenida de roma|joao xxi|rua de campolide|avenida lusiada|avenida de berlim|eixo norte|radial de benfica|estrada de benfica)"
+
+
+def light_noise(text: str, address: str, floor: int | None) -> list[list]:
+    """Pistas de luz e ruído: lista de [texto, +1 bom / -1 mau]."""
+    t, a = norm(text), norm(address)
+    out = []
+    if re.search(BUSY, a) or re.search(r"\b(?:avenida|rua) (?:muito )?movimentad", t):
+        out.append(["Rua ou avenida de muito trânsito: pode ser barulhenta", -1])
+    if re.search(r"\bsossegad|\bsilencios|\btranquil|\bquiet\b|\bcalmo\b|\bcalma\b", t):
+        out.append(["O anúncio fala em zona sossegada ou silenciosa", 1])
+    if re.search(r"vidros duplos|caixilharia (?:nova|com corte termico|pvc|alumin)|double glaz", t):
+        out.append(["Vidros duplos ou caixilharia nova (menos ruído)", 1])
+    if re.search(r"\bluminos|muita luz|\bsoalheir|bright|sunny|luz natural", t):
+        out.append(["O anúncio descreve a casa como luminosa", 1])
+    if re.search(r"\bexterior\b|tres frentes|duas frentes|3 frentes|2 frentes|frente e traseiras", t):
+        out.append(["Casa com mais do que uma frente ou exterior", 1])
+    if re.search(r"\binterior\b(?! design)|logradouro interior|virad[oa] para (?:o )?saguao|saguao", t):
+        out.append(["Menciona interior ou saguão: confirmar luz", -1])
+    if re.search(r"vista (?:rio|desafogad|panoramic|de rio|sobre o rio|cidade)|river view|desafogad", t):
+        out.append(["Vista desafogada", 1])
+    if floor is not None and floor <= 0:
+        out.append(["Rés-do-chão ou cave: menos luz e mais ruído da rua", -1])
+    elif floor is not None and floor >= 4:
+        out.append([f"{floor}.º andar: normalmente mais luz e menos ruído", 1])
+    if re.search(r"\bbar(?:es)?\b|discoteca|vida noturna|nightlife", t):
+        out.append(["Fala em bares ou vida noturna perto", -1])
+    return out
+
+
 def floor(text: str) -> int | None:
     t = norm(text)
     if re.search(r"\br/?c\b|res[- ]do[- ]chao|ground floor", t):

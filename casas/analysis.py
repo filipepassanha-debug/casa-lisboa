@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import geo, textinfo
+from . import geo, poi, textinfo
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -122,6 +122,7 @@ def merge(group: list[dict]) -> dict:
         p["storage"] = textinfo.storage(text)
     p["address_hint"] = "" if p["address"] else textinfo.street_from_text(text)
     p["outdoor"] = textinfo.outdoor(text)
+    p["luz_ruido"] = textinfo.light_noise(text, p["address"] or p.get("address_hint", ""), p["floor"])
     p["orientation"] = textinfo.orientation(text)
     p["condo_fee"] = textinfo.condo_fee(text)
     p["suite"] = textinfo.has_suite(text)
@@ -157,6 +158,7 @@ def score(p: dict, cfg: dict) -> dict:
         p["metro_futuro"] = {"estacao": stp["name"], "minutos": round(geo.walk_minutes(dp, cfg), 1)}
     dm = geo.haversine_m(p["lat"], p["lon"], ref["marques"]["lat"], ref["marques"]["lon"]) / 1000
     p["marques_km"] = round(dm, 2)
+    p["perto"] = poi.nearby(p["lat"], p["lon"], cfg) if not p["location_unknown"] else {}
 
     if p["location_unknown"]:
         warnings.append("Localização desconhecida (anunciante não indicou): confirmar morada")

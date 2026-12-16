@@ -90,6 +90,11 @@ def main(argv=None):
                 db.log_run(ts, name, False, 0, 0, str(e)[:500])
                 report[name] = {"ok": False, "erro": str(e)[:300]}
         db.commit()
+        try:
+            from . import poi
+            poi.refresh(cfg["pesquisa"]["bbox"])
+        except Exception as e:
+            print(f"  aviso: pontos de interesse: {e}", file=sys.stderr)
 
     props = analysis.build(db.all(), db.history(), cfg)
     out = site.build(props, report, cfg, ts, ROOT / "site")

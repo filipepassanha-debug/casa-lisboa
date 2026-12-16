@@ -115,7 +115,7 @@ def details(fetcher, l: Listing) -> Listing | None:
     if by.isdigit():
         l.year = int(by)
     if chars.get("energy_certificate"):
-        l.energy = chars["energy_certificate"].upper().replace("_", "")
+        l.energy = chars["energy_certificate"].upper().replace("_", "").replace("MINUS", "-").replace("PLUS", "+")
     street = ((((ad.get("location") or {}).get("address") or {}).get("street")) or {})
     if street.get("name") and textinfo.looks_like_street(street["name"]):
         l.address = street["name"].strip() + (f", {street['number']}" if street.get("number") else "")
