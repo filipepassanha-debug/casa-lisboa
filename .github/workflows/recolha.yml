@@ -1,8 +1,8 @@
-name: Recolha diária
+name: Recolha
 
 on:
   schedule:
-    - cron: "15 6 * * *"   # todos os dias às 06:15 UTC (06:15 em Lisboa no inverno, 07:15 no verão)
+    - cron: "15 7-22/3 * * *"   # 6 vezes por dia: 07:15, 10:15, 13:15, 16:15, 19:15, 22:15 UTC (hora de Lisboa no inverno)
   workflow_dispatch: {}     # permite correr à mão no separador Actions
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   recolha:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
