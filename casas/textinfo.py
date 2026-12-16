@@ -91,6 +91,44 @@ def outdoor(text: str) -> str:
     return ""
 
 
+_DIRS = [("nascente", "Nascente"), ("poente", "Poente"), ("norte", "Norte"), ("sul", "Sul"),
+         ("este", "Nascente"), ("oeste", "Poente"), ("east", "Nascente"), ("west", "Poente"), ("south", "Sul"), ("north", "Norte")]
+
+
+def orientation(text: str) -> str:
+    """Orientação solar citada no anúncio, por exemplo "Nascente/Poente"."""
+    t = norm(text)
+    found = []
+    for m in re.finditer(r"(?:orientad[oa]|orientacao(?: solar)?|exposicao(?: solar)?|virad[oa]s? (?:a|para)|voltad[oa]s? (?:a|para)|facing|exposure)"
+                         r"[ :]*((?:(?:a|o|para|de|e|,|/|-|\s)+(?:nascente|poente|norte|sul|este|oeste|east|west|south|north)){1,3})", t):
+        for w, lab in _DIRS:
+            if re.search(r"\b" + w + r"\b", m.group(1)) and lab not in found:
+                found.append(lab)
+    if not found:
+        for w, lab in (("nascente", "Nascente"), ("poente", "Poente")):
+            if re.search(r"\b(?:a|de|para|ao)\s+" + w + r"\b", t) and lab not in found:
+                found.append(lab)
+    return "/".join(found)
+
+
+def condo_fee(text: str) -> int | None:
+    """Valor mensal do condomínio em euros, se o anúncio o indicar."""
+    t = norm(text)
+    m = re.search(r"(?:condominio|condo(?:minium)? fees?|quota(?: de condominio)?)[^\d\n]{0,30}?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euros|eur)", t) or \
+        re.search(r"(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euros|eur)\s*(?:/\s*mes\s*)?(?:de |do |por mes de )?condominio", t)
+    if not m:
+        return None
+    v = float(m.group(1).replace(",", "."))
+    after = t[m.end():m.end() + 25]
+    if re.match(r"\s*(?:/\s*|por |ao |por cada )?(?:ano|anual)", after):
+        v /= 12
+    elif re.match(r"\s*(?:/\s*|por |ao |por cada )?trimestr", after):
+        v /= 3
+    elif re.match(r"\s*(?:/\s*|por |ao |por cada )?semestr", after):
+        v /= 6
+    return int(round(v)) if 5 <= v <= 600 else None
+
+
 def floor(text: str) -> int | None:
     t = norm(text)
     if re.search(r"\br/?c\b|res[- ]do[- ]chao|ground floor", t):

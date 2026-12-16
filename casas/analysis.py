@@ -122,6 +122,8 @@ def merge(group: list[dict]) -> dict:
         p["storage"] = textinfo.storage(text)
     p["address_hint"] = "" if p["address"] else textinfo.street_from_text(text)
     p["outdoor"] = textinfo.outdoor(text)
+    p["orientation"] = textinfo.orientation(text)
+    p["condo_fee"] = textinfo.condo_fee(text)
     p["suite"] = textinfo.has_suite(text)
     p["space_for_bathroom"] = textinfo.space_for_bathroom(text)
     p["interior_warning"] = textinfo.interior_room_warning(text)

@@ -433,6 +433,8 @@ function detail(p) {
       ${fact("Preço por m²", p.preco_m2 ? num(p.preco_m2) + " €/m²" : "")}
       ${fact("Média da zona", p.mediana_zona_m2 ? num(p.mediana_zona_m2) + " €/m²" : "")}
       ${fact("Metro futuro", p.metro_futuro ? `${p.metro_futuro.estacao}, ${Math.round(p.metro_futuro.minutos)} min` : "")}
+      ${fact("Orientação solar", p.orientation || "Sem info")}
+      ${fact("Condomínio", p.condo_fee ? p.condo_fee + " €/mês" : "Sem info")}
       ${fact("Ano de construção", p.year ? String(p.year) : "")}
       ${fact("Certificado energético", p.energy || "")}
       ${fact("À venda há", p.dias_a_venda != null ? p.dias_a_venda + " dias" : "")}
