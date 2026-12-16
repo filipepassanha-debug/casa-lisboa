@@ -17,7 +17,8 @@ def build(props: list[dict], report: dict, cfg: dict, ts: str, outdir: Path) -> 
         q["descricao"] = p["description"][:1500]
         slim.append(q)
     from . import geo
-    payload = {"gerado_em": ts, "metro": geo.stations(), "relatorio": report, "orcamento": cfg["pesquisa"]["preco_max"],
+    lines = json.loads((geo.DATA / "metro_lines.json").read_text())["lines"]
+    payload = {"gerado_em": ts, "metro": geo.stations(), "linhas": lines, "relatorio": report, "orcamento": cfg["pesquisa"]["preco_max"],
                "imoveis": slim}
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text().replace("/*__DADOS__*/null", data)

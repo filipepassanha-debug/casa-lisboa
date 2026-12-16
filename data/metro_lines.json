@@ -1,0 +1,11 @@
+{
+ "note": "Ordem das estações por linha (só troços dentro de Lisboa com estações conhecidas). planned=true: em obra.",
+ "lines": [
+  {"name": "Azul", "color": "#4e84c4", "planned": false, "stations": ["Colégio Militar/Luz", "Alto dos Moinhos", "Laranjeiras", "Jardim Zoológico", "Praça de Espanha", "São Sebastião", "Parque", "Marquês de Pombal", "Avenida", "Restauradores", "Baixa-Chiado", "Terreiro do Paço", "Santa Apolónia"], "prefix": ["Carnide"]},
+  {"name": "Amarela", "color": "#f8b234", "planned": false, "stations": ["Ameixoeira", "Lumiar", "Quinta das Conchas", "Campo Grande", "Cidade Universitária", "Entre Campos", "Campo Pequeno", "Saldanha", "Picoas", "Marquês de Pombal", "Rato"]},
+  {"name": "Verde", "color": "#00a99d", "planned": false, "stations": ["Telheiras", "Campo Grande", "Alvalade", "Roma", "Areeiro", "Alameda", "Arroios", "Anjos", "Intendente", "Martim Moniz", "Rossio", "Baixa-Chiado", "Cais do Sodré"]},
+  {"name": "Vermelha", "color": "#e2001a", "planned": false, "stations": ["Aeroporto", "Encarnação", "Moscavide", "Oriente", "Cabo Ruivo", "Olivais", "Chelas", "Bela Vista", "Olaias", "Alameda", "Saldanha", "São Sebastião"]},
+  {"name": "Vermelha (extensão)", "color": "#e2001a", "planned": true, "stations": ["São Sebastião", "Campolide-Amoreiras", "Campo de Ourique", "Infante Santo", "Alcântara"]},
+  {"name": "Circular (em obra)", "color": "#f8b234", "planned": true, "stations": ["Rato", "Estrela", "Santos", "Cais do Sodré"]}
+ ]
+}

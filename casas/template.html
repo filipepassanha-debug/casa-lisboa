@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-180.png">
+<link rel="icon" href="tilo-icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Casas">
+<meta name="apple-mobile-web-app-title" content="Tilo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1f5c46">
-<title>Casas em Lisboa</title>
+<meta name="theme-color" content="#0B1B3F">
+<title>Tilo</title>
 <link rel="stylesheet" href="leaflet.css">
 <script src="leaflet.js"></script>
 <style>
@@ -34,6 +36,24 @@
              box-shadow:0 1px 3px rgba(0,0,0,.3); transform:translate(-50%,-50%); }
   .metro-m.plan { color:#9a9a9a; border-color:#9a9a9a; }
   .gm a { color:var(--accent); margin-right:12px; font-size:13px; }
+  #btn-locais { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  #locais { display:none; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:2000; }
+  #locais.show { display:block; }
+  #locais .box { background:#fff; max-width:440px; margin:8vh auto 0; border-radius:14px; padding:16px; max-height:80vh; overflow:auto; }
+  #locais h2 { margin:0 0 8px; font-size:17px; }
+  #locais li { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
+  #locais input[type=text] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; width:100%; margin:4px 0; }
+  #locais button, .trip button { font:inherit; font-size:13px; padding:5px 10px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  #locais .primary { background:#0B1B3F; color:#fff; border-color:#0B1B3F; }
+  #sugestoes div { padding:6px; cursor:pointer; border-bottom:1px solid var(--line); font-size:13px; }
+  .trips { margin:8px 0; }
+  .trip { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .trip b { display:inline-block; min-width:90px; }
+  .trip .m { display:inline-block; margin-right:10px; white-space:nowrap; }
+  .trip a { color:var(--accent); font-size:12px; margin-left:6px; }
+  .modo { display:flex; gap:4px; margin:8px 0; flex-wrap:wrap; }
+  .modo button.on { background:#0B1B3F; color:#fff; }
+  #picking { display:none; position:fixed; top:12px; left:50%; transform:translateX(-50%); background:#0B1B3F; color:#fff; padding:8px 14px; border-radius:20px; z-index:2500; }
   #btn-filtros, #tabs { display:none; }
   @media (max-width: 900px) {
     body { padding-top: env(safe-area-inset-top); }
@@ -51,7 +71,7 @@
     #tabs { display:flex; position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line);
             padding-bottom:env(safe-area-inset-bottom); z-index:1000; }
     #tabs button { flex:1; font:inherit; font-weight:600; padding:14px 0; border:0; background:none; color:var(--muted); }
-    #tabs button.on { color:#1f5c46; }
+    #tabs button.on { color:#3D5AFE; }
     .thumb { width:96px; height:80px; }
     .photos img { height:160px; }
   }
@@ -87,7 +107,8 @@
 </head>
 <body>
 <header>
-  <h1>Casas em Lisboa</h1>
+  <h1><img src="tilo-icon.svg" alt="" style="width:26px;height:26px;vertical-align:-6px;margin-right:8px">tilo</h1>
+  <button id="btn-locais">📍 Os meus locais</button>
   <button id="btn-filtros">Filtros</button>
   <span class="meta" id="meta"></span>
 </header>
@@ -114,6 +135,22 @@
     </select></label>
   <span class="meta" id="count"></span>
 </div>
+<div id="picking">Toca no mapa para escolher o local</div>
+<div id="locais"><div class="box">
+  <h2>Os meus locais</h2>
+  <div class="src">Trabalho, casa dos pais, ginásio… Em cada casa vês quanto tempo demoras até cada um.</div>
+  <ul id="lista-locais" style="list-style:none;padding:0"></ul>
+  <input type="text" id="novo-nome" placeholder="Nome (ex.: Trabalho)">
+  <input type="text" id="novo-morada" placeholder="Morada (ex.: Av. da Liberdade 110)">
+  <div id="sugestoes"></div>
+  <div style="display:flex;gap:6px;margin-top:6px"><button id="btn-pesquisar">Procurar morada</button><button id="btn-mapa">Escolher no mapa</button></div>
+  <h2 style="margin-top:16px">Hora a considerar</h2>
+  <div class="modo" id="modo">
+    <button data-m="normal">Fora de ponta</button><button data-m="manha">Ponta da manhã (ida)</button><button data-m="tarde">Ponta da tarde (volta)</button>
+  </div>
+  <div class="src">Carro: na hora de ponta somamos o trânsito típico de Lisboa (estimativa). Metro: estimativa por estações. Para o tempo exato com autocarros e comboios, usa o link do Google Maps.</div>
+  <div style="text-align:right;margin-top:12px"><button class="primary" id="btn-fechar">Fechar</button></div>
+</div></div>
 <nav id="tabs"><button id="t-lista" class="on">Lista</button><button id="t-mapa">Mapa</button></nav>
 <main>
   <div id="list"></div>
@@ -141,6 +178,11 @@ L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r
   attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'
 }).addTo(map);
 const metroLayer = L.layerGroup().addTo(map);
+const ST = Object.fromEntries((D.metro || []).map(s => [s.name, s]));
+(D.linhas || []).forEach(l => {
+  const pts = [...(l.prefix || []), ...l.stations].map(n => ST[n]).filter(Boolean).map(s => [s.lat, s.lon]);
+  L.polyline(pts, {color: l.color, weight: 4, opacity: l.planned ? .45 : .85, dashArray: l.planned ? "6 6" : null, interactive: false}).addTo(metroLayer);
+});
 (D.metro || []).forEach(st => L.marker([st.lat, st.lon], {
   icon: L.divIcon({className: "", html: `<div class="metro-m ${st.planned ? "plan" : ""}">M</div>`, iconSize: [0, 0]}),
   zIndexOffset: -500, interactive: true
@@ -229,6 +271,7 @@ function card(p) {
       <div class="src">Metro mais perto: ${esc(p.metro.estacao)}, ~${p.metro.minutos} min a pé (estimativa)${futuro}.
         ${p.parish ? "Zona: " + esc(p.parish) + "." : ""} ${p.seller_type ? "Vendedor: " + p.seller_type + (p.agency ? " (" + esc(p.agency) + ")" : "") + "." : ""}
         ${p.dias_a_venda != null ? "À venda há " + p.dias_a_venda + " dias." : ""} ${p.floor_plan ? "Tem planta." : ""}</div>
+      <div class="trips" data-trips="${esc(p.id)}"></div>
       <div class="gm"><a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Abrir no Google Maps</a><a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}" target="_blank" rel="noopener">Street View</a></div>
       <ul class="ads">${ads}</ul>
       <div class="desc">${esc(p.descricao)}</div>
@@ -241,6 +284,8 @@ function render() {
   document.getElementById("count").textContent = `${xs.length} imóveis`;
   document.getElementById("list").innerHTML = xs.length ? xs.slice(0, 300).map(card).join("") : `<div class="empty">Nada com estes filtros.</div>`;
   drawMap(xs);
+  [...document.querySelectorAll(".card.open")].slice(0, 5).forEach(c => {
+    const p = D.imoveis.find(x => x.id === c.dataset.id); if (p) fillTrips(c.querySelector(".trips"), p); });
 }
 let lastXs = [], lastBig = null;
 function drawMap(xs) {
@@ -260,12 +305,120 @@ document.getElementById("list").addEventListener("click", e => {
   const c = e.target.closest(".card"); if (!c) return;
   const id = c.dataset.id, btn = e.target.closest("button[data-act]");
   marks[id] = marks[id] || {};
+  const ver = e.target.closest("button[data-ver]");
+  if (ver) { const p = D.imoveis.find(x => x.id === id); showRoute(p, locais[+ver.dataset.ver]); return; }
   if (btn) { const a = btn.dataset.act; marks[id][a] = !marks[id][a]; btn.classList.toggle("on"); saveMarks(); return; }
   if (e.target.closest(".detail")) return;
   c.classList.toggle("open"); marks[id].open = c.classList.contains("open"); saveMarks();
-  const p = D.imoveis.find(x => x.id === id); if (p && marks[id].open) map.setView([p.lat, p.lon], 15);
+  const p = D.imoveis.find(x => x.id === id);
+  if (p && marks[id].open) { map.setView([p.lat, p.lon], 15); fillTrips(c.querySelector(".trips"), p); }
 });
 document.querySelectorAll(".filters select, .filters input").forEach(el => el.addEventListener("change", render));
+// ---------- Os meus locais e trajetos ----------
+const routeLayer = L.layerGroup().addTo(map);
+let locais = JSON.parse(localStorage.getItem("tilo-locais") || "[]");
+let modo = localStorage.getItem("tilo-modo") || "normal";
+const saveLocais = () => localStorage.setItem("tilo-locais", JSON.stringify(locais));
+const CAR_PEAK = {normal: 1.0, manha: 1.6, tarde: 1.5};       // trânsito típico de Lisboa (estimativa)
+const METRO_WAIT = {normal: 5, manha: 3, tarde: 3};           // espera média em minutos
+const hav = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const walkMin = m => m * 1.3 / 80;
+
+// grafo do metro (só linhas abertas): 2 min entre estações, 4 min por mudança de linha
+const GRAPH = {};
+(D.linhas || []).filter(l => !l.planned).forEach(l => {
+  const seq = [...(l.prefix || []), ...l.stations];
+  seq.forEach((n, i) => { if (i) { const a = seq[i - 1] + "|" + l.name, b = n + "|" + l.name;
+    (GRAPH[a] = GRAPH[a] || []).push([b, 2]); (GRAPH[b] = GRAPH[b] || []).push([a, 2]); } });
+});
+Object.keys(GRAPH).forEach(a => { const [n, ln] = a.split("|"); Object.keys(GRAPH).forEach(b => { const [m, lm] = b.split("|"); if (n === m && ln !== lm) GRAPH[a].push([b, 4]); }); });
+function metroTrip(la1, lo1, la2, lo2, m) {
+  const direct = walkMin(hav(la1, lo1, la2, lo2));
+  const near = (la, lo) => Object.keys(GRAPH).map(k => [k, walkMin(hav(la, lo, ST[k.split("|")[0]].lat, ST[k.split("|")[0]].lon))]).filter(x => x[1] <= 20);
+  const starts = near(la1, lo1), ends = Object.fromEntries(near(la2, lo2));
+  const dist = {}, prev = {}, todo = new Set();
+  starts.forEach(([k, t]) => { dist[k] = t + METRO_WAIT[m]; todo.add(k); });
+  while (todo.size) {
+    let u = null; todo.forEach(k => { if (u === null || dist[k] < dist[u]) u = k; }); todo.delete(u);
+    (GRAPH[u] || []).forEach(([v, w]) => { if (dist[u] + w < (dist[v] ?? Infinity)) { dist[v] = dist[u] + w; prev[v] = u; todo.add(v); } });
+  }
+  let best = null;
+  Object.entries(ends).forEach(([k, t]) => { if (dist[k] != null && (best === null || dist[k] + t < best.t)) best = {t: dist[k] + t, end: k}; });
+  if (!best || best.t >= direct) return {t: direct, walkOnly: true, path: []};
+  const path = []; for (let k = best.end; k; k = prev[k]) path.unshift(ST[k.split("|")[0]]);
+  return {t: best.t, path};
+}
+async function osrm(profile, a, b) {
+  const key = `tilo-r-${profile}-${a.map(x => x.toFixed(4))}-${b.map(x => x.toFixed(4))}`;
+  const c = localStorage.getItem(key); if (c) return JSON.parse(c);
+  const url = `https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
+  const r = await fetch(url).then(r => r.json());
+  if (!r.routes || !r.routes.length) throw new Error("sem rota");
+  const out = {min: r.routes[0].duration / 60, km: r.routes[0].distance / 1000, geo: r.routes[0].geometry.coordinates.map(([x, y]) => [y, x])};
+  try { localStorage.setItem(key, JSON.stringify(out)); } catch (_) {}
+  return out;
+}
+const fmt = m => m >= 60 ? Math.floor(m / 60) + "h" + String(Math.round(m % 60)).padStart(2, "0") : Math.round(m) + " min";
+async function fillTrips(el, p) {
+  if (!locais.length) { el.innerHTML = `<div class="src">Adiciona os teus locais (📍 Os meus locais) para veres aqui os tempos de viagem.</div>`; return; }
+  const label = {normal: "fora de ponta", manha: "ponta da manhã, casa → local", tarde: "ponta da tarde, local → casa"}[modo];
+  el.innerHTML = `<div class="src">Trajetos (${label})</div>` + locais.map((l, i) => `<div class="trip" data-i="${i}"><b>${esc(l.nome)}</b>
+    <span class="m" data-k="car">🚗 …</span><span class="m" data-k="foot">🚶 …</span><span class="m" data-k="metro">🚇 …</span>
+    <button data-ver="${i}">Ver no mapa</button><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${modo === "tarde" ? l.lat + "," + l.lon : p.lat + "," + p.lon}&destination=${modo === "tarde" ? p.lat + "," + p.lon : l.lat + "," + l.lon}&travelmode=transit">Transportes no Google Maps</a></div>`).join("");
+  for (const [i, l] of locais.entries()) {
+    const row = el.querySelector(`.trip[data-i="${i}"]`);
+    const [a, b] = modo === "tarde" ? [[l.lat, l.lon], [p.lat, p.lon]] : [[p.lat, p.lon], [l.lat, l.lon]];
+    const mt = metroTrip(a[0], a[1], b[0], b[1], modo);
+    row.querySelector('[data-k="metro"]').textContent = mt.walkOnly ? "🚇 —" : "🚇 ~" + fmt(mt.t);
+    try { const c = await osrm("car", a, b); row.querySelector('[data-k="car"]').textContent = "🚗 " + fmt(c.min * CAR_PEAK[modo]) + ` (${c.km.toFixed(1)} km)`; }
+    catch (_) { row.querySelector('[data-k="car"]').textContent = "🚗 ?"; }
+    try { const f = await osrm("foot", a, b); row.querySelector('[data-k="foot"]').textContent = "🚶 " + fmt(f.min); }
+    catch (_) { row.querySelector('[data-k="foot"]').textContent = "🚶 ?"; }
+  }
+}
+async function showRoute(p, l) {
+  routeLayer.clearLayers();
+  const [a, b] = modo === "tarde" ? [[l.lat, l.lon], [p.lat, p.lon]] : [[p.lat, p.lon], [l.lat, l.lon]];
+  const pts = [a, b];
+  try { const c = await osrm("car", a, b); L.polyline(c.geo, {color: "#3D5AFE", weight: 5, opacity: .8}).bindTooltip("Carro").addTo(routeLayer); pts.push(...c.geo); } catch (_) {}
+  try { const f = await osrm("foot", a, b); L.polyline(f.geo, {color: "#2EE6A8", weight: 4, dashArray: "4 6"}).bindTooltip("A pé").addTo(routeLayer); } catch (_) {}
+  const mt = metroTrip(a[0], a[1], b[0], b[1], modo);
+  if (!mt.walkOnly) L.polyline([a, ...mt.path.map(s => [s.lat, s.lon]), b], {color: "#0B1B3F", weight: 3, dashArray: "2 6"}).bindTooltip("Metro: " + mt.path.map(s => s.name).join(" → ")).addTo(routeLayer);
+  L.marker([l.lat, l.lon], {icon: L.divIcon({className: "", iconSize: [0, 0], html: `<div class="pin" style="--c:#0B1B3F">📍 ${esc(l.nome)}</div>`})}).addTo(routeLayer);
+  map.fitBounds(L.latLngBounds(pts), {padding: [40, 40]});
+  if (window.matchMedia("(max-width: 900px)").matches) tab(true);
+}
+function drawLocais() {
+  document.getElementById("lista-locais").innerHTML = locais.map((l, i) => `<li><span>📍 ${esc(l.nome)} <span class="src">${esc(l.morada || "")}</span></span><button data-del="${i}">Apagar</button></li>`).join("") || `<li class="src">Ainda não tens locais.</li>`;
+  document.querySelectorAll("#modo button").forEach(b => b.classList.toggle("on", b.dataset.m === modo));
+}
+function addLocal(lat, lon, morada) {
+  const nome = document.getElementById("novo-nome").value.trim() || "Local " + (locais.length + 1);
+  locais.push({nome, lat: +lat, lon: +lon, morada}); saveLocais();
+  document.getElementById("novo-nome").value = ""; document.getElementById("novo-morada").value = ""; document.getElementById("sugestoes").innerHTML = "";
+  drawLocais(); render();
+}
+document.getElementById("btn-locais").addEventListener("click", () => { drawLocais(); document.getElementById("locais").classList.add("show"); });
+document.getElementById("btn-fechar").addEventListener("click", () => { document.getElementById("locais").classList.remove("show"); render(); });
+document.getElementById("modo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; modo = b.dataset.m; localStorage.setItem("tilo-modo", modo); drawLocais(); });
+document.getElementById("lista-locais").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; locais.splice(+b.dataset.del, 1); saveLocais(); drawLocais(); });
+document.getElementById("btn-pesquisar").addEventListener("click", async () => {
+  const q = document.getElementById("novo-morada").value.trim(); if (!q) return;
+  const box = document.getElementById("sugestoes"); box.textContent = "A procurar…";
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=pt&accept-language=pt&q=${encodeURIComponent(q)}`).then(r => r.json());
+    box.innerHTML = r.length ? r.map(x => `<div data-lat="${x.lat}" data-lon="${x.lon}">${esc(x.display_name)}</div>`).join("") : "Não encontrei. Tenta outra forma ou escolhe no mapa.";
+  } catch (_) { box.textContent = "Não foi possível procurar agora. Escolhe no mapa."; }
+});
+document.getElementById("sugestoes").addEventListener("click", e => { const d = e.target.closest("[data-lat]"); if (d) addLocal(d.dataset.lat, d.dataset.lon, d.textContent.split(",").slice(0, 3).join(",")); });
+let picking = false;
+document.getElementById("btn-mapa").addEventListener("click", () => {
+  picking = true; document.getElementById("locais").classList.remove("show"); document.getElementById("picking").style.display = "block";
+  if (window.matchMedia("(max-width: 900px)").matches) tab(true);
+});
+map.on("click", e => { if (!picking) return; picking = false; document.getElementById("picking").style.display = "none";
+  addLocal(e.latlng.lat, e.latlng.lng, ""); document.getElementById("locais").classList.add("show"); });
+
 map.on("zoomend", () => { if ((map.getZoom() >= 15) !== lastBig) drawMap(lastXs); });
 document.getElementById("btn-filtros").addEventListener("click", () => document.getElementById("filters").classList.toggle("show"));
 function tab(mapa) {
