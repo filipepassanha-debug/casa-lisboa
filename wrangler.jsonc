@@ -1,6 +1,7 @@
-// Cloudflare Worker que só serve a página estática gerada em site/
+// Cloudflare Worker: serve a página estática de site/ atrás de uma palavra-passe (segredo PASSWORD)
 {
   "name": "casa-lisboa",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./site" }
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": true }
 }
