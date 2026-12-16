@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parent / "template.html"
+STATIC = Path(__file__).resolve().parent / "static"
 
 
 def build(props: list[dict], report: dict, cfg: dict, ts: str, outdir: Path) -> Path:
@@ -18,6 +20,7 @@ def build(props: list[dict], report: dict, cfg: dict, ts: str, outdir: Path) -> 
                "imoveis": slim}
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text().replace("/*__DADOS__*/null", data)
+    shutil.copytree(STATIC, outdir, dirs_exist_ok=True)
     out = outdir / "index.html"
     out.write_text(html)
     (outdir / "dados.json").write_text(json.dumps(payload, ensure_ascii=False))
