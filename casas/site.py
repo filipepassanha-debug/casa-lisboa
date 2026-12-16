@@ -16,7 +16,8 @@ def build(props: list[dict], report: dict, cfg: dict, ts: str, outdir: Path) -> 
         q = {k: v for k, v in p.items() if k != "description"}
         q["descricao"] = p["description"][:1500]
         slim.append(q)
-    payload = {"gerado_em": ts, "relatorio": report, "orcamento": cfg["pesquisa"]["preco_max"],
+    from . import geo
+    payload = {"gerado_em": ts, "metro": geo.stations(), "relatorio": report, "orcamento": cfg["pesquisa"]["preco_max"],
                "imoveis": slim}
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text().replace("/*__DADOS__*/null", data)
