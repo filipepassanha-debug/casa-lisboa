@@ -1,0 +1,105 @@
+{
+ "fonte": "Wikidata (estações CP ativas em Lisboa), 2026-12-17",
+ "stations": [
+  {
+   "name": "Cais do Sodré",
+   "lat": 38.70596,
+   "lon": -9.14431
+  },
+  {
+   "name": "Santos",
+   "lat": 38.7062,
+   "lon": -9.15536
+  },
+  {
+   "name": "Alcântara-Mar",
+   "lat": 38.70244161,
+   "lon": -9.17388439
+  },
+  {
+   "name": "Alcântara-Terra",
+   "lat": 38.70746513,
+   "lon": -9.17326212
+  },
+  {
+   "name": "Belém",
+   "lat": 38.696147,
+   "lon": -9.198036
+  },
+  {
+   "name": "Algés",
+   "lat": 38.6984,
+   "lon": -9.2295
+  },
+  {
+   "name": "Rossio",
+   "lat": 38.714722,
+   "lon": -9.142222
+  },
+  {
+   "name": "Campolide",
+   "lat": 38.732531,
+   "lon": -9.168208
+  },
+  {
+   "name": "Benfica",
+   "lat": 38.7444,
+   "lon": -9.19973
+  },
+  {
+   "name": "Santa Cruz-Damaia",
+   "lat": 38.7465,
+   "lon": -9.2125
+  },
+  {
+   "name": "Sete Rios",
+   "lat": 38.740252,
+   "lon": -9.166675
+  },
+  {
+   "name": "Entrecampos",
+   "lat": 38.744586,
+   "lon": -9.148564
+  },
+  {
+   "name": "Roma-Areeiro",
+   "lat": 38.74565,
+   "lon": -9.13551
+  },
+  {
+   "name": "Marvila",
+   "lat": 38.73909167,
+   "lon": -9.10870556
+  },
+  {
+   "name": "Chelas",
+   "lat": 38.73905,
+   "lon": -9.118886
+  },
+  {
+   "name": "Braço de Prata",
+   "lat": 38.746653,
+   "lon": -9.103042
+  },
+  {
+   "name": "Santa Apolónia",
+   "lat": 38.71402029,
+   "lon": -9.12274003
+  },
+  {
+   "name": "Oriente",
+   "lat": 38.767839,
+   "lon": -9.099032
+  },
+  {
+   "name": "Olivais",
+   "lat": 38.773747,
+   "lon": -9.098753
+  },
+  {
+   "name": "Moscavide",
+   "lat": 38.77768333,
+   "lon": -9.09952778
+  }
+ ]
+}

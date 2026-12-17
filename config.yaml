@@ -18,7 +18,13 @@ exclusoes:
   zona_central_km: 2.0              # ...só é aceite se estiver a menos de 2 km do Marquês (exceção "muito central")
   andar_max_sem_elevador: 1         # 2.º sem elevador = exceção com aviso; 3.º ou acima = rejeitado
   andar_excecao_sem_elevador: 2
-  estacoes_planeadas_contam: false  # estações em obra não contam para a regra dos 10 min (mas aparecem na ficha)
+  estacoes_planeadas_contam: false
+  # Outras opções: sem metro a 10 min, mas com bons acessos. Não são rejeitadas: aparecem com aviso e menos pontos.
+  comboio_max_min: 10               # estação de comboio (CP) a até 10 min a pé
+  zonas_bons_acessos:               # zonas sem metro nem comboio perto, mas bem servidas por elétrico/autocarro
+    - {nome: "Ajuda (elétrico 18 e autocarros)", lat: 38.7090, lon: -9.1975, raio_km: 1.0}
+    - {nome: "Alcântara e Santo Amaro (elétrico 15 e autocarros)", lat: 38.7040, lon: -9.1800, raio_km: 0.9}
+    - {nome: "Belém (elétrico 15 e autocarros)", lat: 38.6975, lon: -9.2060, raio_km: 1.0}  # estações em obra não contam para a regra dos 10 min (mas aparecem na ficha)
 
 # Pesos da pontuação (somam 100)
 pesos:

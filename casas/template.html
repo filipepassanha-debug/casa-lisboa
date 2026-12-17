@@ -163,6 +163,50 @@ textarea.note { height:96px; padding:12px 14px; resize:vertical; line-height:1.4
 #cmp-table tr + tr td, #cmp-table tr + tr th { border-top:1px solid var(--line); }
 .cmp-ph { width:130px; height:86px; object-fit:cover; border-radius:10px; background:var(--soft); display:block; }
 
+/* fotos em ecrã inteiro */
+#lb { display:none; position:fixed; inset:0; z-index:3000; background:#000; flex-direction:column; }
+#lb.show { display:flex; }
+#lb .lbh { display:flex; justify-content:space-between; align-items:center; color:#fff; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; font-weight:700; font-size:14px; }
+#lb .lbh button { width:44px; height:44px; border-radius:22px; border:0; background:rgba(255,255,255,.14); color:#fff; display:flex; align-items:center; justify-content:center; }
+#lb-track { flex:1; display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+#lb-track::-webkit-scrollbar { display:none; }
+#lb-track div { flex:0 0 100%; scroll-snap-align:center; display:flex; align-items:center; justify-content:center; padding-bottom:env(safe-area-inset-bottom); }
+#lb-track img { max-width:100%; max-height:100%; object-fit:contain; }
+#lb-track div.plan { background:#fff; }
+#ficha .gal img { cursor:zoom-in; }
+.ph-wrap { position:relative; }
+.plans-btn { position:absolute; right:12px; bottom:12px; height:36px; padding:0 14px; border-radius:18px; border:0; background:#fff; font-weight:700; font-size:13px;
+             display:flex; align-items:center; gap:6px; box-shadow:0 1px 6px rgba(0,0,0,.2); }
+.plans { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; }
+.plans img { height:150px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:zoom-in; flex:none; }
+.pub { color:var(--mute); font-size:13px; margin-top:2px; }
+
+/* mapa: legenda, cores, trajeto e pin */
+.map-ui { position:absolute; z-index:800; }
+#legend { left:10px; bottom:26px; background:#fff; border-radius:12px; padding:8px 10px; font-size:12px; font-weight:600; box-shadow:0 1px 6px rgba(0,0,0,.2); }
+#legend div { display:flex; align-items:center; gap:6px; line-height:20px; }
+#legend i { width:10px; height:10px; border-radius:50%; display:inline-block; border:2px solid var(--ink); background:#fff; }
+#legend i.hi { background:var(--ink); } #legend i.lo { border-color:var(--faint); }
+#legend i.fv { background:#8e1b1b; border-color:#8e1b1b; } #legend i.nv { background:#1b2f6b; border-color:#1b2f6b; } #legend i.vs { border-color:var(--faint); }
+#btn-cores { right:10px; top:10px; height:40px; padding:0 14px; border:0; border-radius:20px; background:#fff; font-weight:700; font-size:13px; box-shadow:0 1px 6px rgba(0,0,0,.2); }
+#btn-cores.on { background:var(--ink); color:#fff; }
+.pin.fv { background:#8e1b1b; border-color:#8e1b1b; color:#fff; } .pin.nv { background:#1b2f6b; border-color:#1b2f6b; color:#fff; } .pin.vs { border-color:var(--faint); color:var(--mute); }
+.pin svg { width:11px; height:11px; fill:#fff; stroke:none; vertical-align:-1px; margin-right:3px; }
+.dot.fv { background:#8e1b1b; border-color:#fff; box-shadow:0 0 0 1px #8e1b1b; width:14px; height:14px; } .dot.nv { background:#1b2f6b; border-color:#fff; box-shadow:0 0 0 1px #1b2f6b; } .dot.vs { border-color:var(--faint); }
+#route-bar { display:none; left:10px; right:10px; top:10px; gap:8px; }
+#route-bar.show { display:flex; }
+#route-bar.show ~ #btn-cores, .map-ui#btn-cores.hide { display:none; }
+#route-bar button { height:44px; border:0; border-radius:22px; background:#fff; font-weight:700; font-size:14px; padding:0 16px; box-shadow:0 1px 6px rgba(0,0,0,.2); display:flex; align-items:center; gap:4px; }
+#route-bar button.main { background:var(--ink); color:#fff; }
+.local-pin { transform:translate(-50%, -100%); display:flex; flex-direction:column; align-items:center; }
+.local-pin b { background:var(--ink); color:#fff; font:700 12px/1.3 Manrope, sans-serif; padding:3px 8px; border-radius:10px; white-space:nowrap; }
+.local-pin svg { width:22px; height:22px; fill:var(--ink); stroke:#fff; stroke-width:1.5; margin-top:-2px; }
+.drag-pin svg { width:44px; height:52px; fill:var(--ink); stroke:#fff; stroke-width:1.2; filter:drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-bottom)); left:12px; right:12px; transform:none; border-radius:16px; padding:12px; background:#fff; color:var(--ink);
+           box-shadow:0 4px 16px rgba(0,0,0,.25); }
+#picking p { margin:0 0 10px; font-weight:600; }
+@media (min-width: 901px) { body #picking { left:auto; right:24px; bottom:24px; width:360px; } }
+
 /* folhas (filtros, locais) */
 .sheet { display:none; position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.4); }
 .sheet.show { display:flex; align-items:flex-end; justify-content:center; }
@@ -198,6 +242,7 @@ textarea.note { height:96px; padding:12px 14px; resize:vertical; line-height:1.4
 .pin.hi { background:var(--ink); color:#fff; }
 .pin.lo { border-color:var(--faint); color:var(--mute); }
 .pin.place { background:var(--ink); color:#fff; border-color:var(--ink); }
+.dot.alt { border-style:dashed; }
 .dot { width:12px; height:12px; border-radius:50%; transform:translate(-50%, -50%); background:#fff; border:2.5px solid var(--ink); }
 .dot.hi { background:var(--ink); border-color:#fff; box-shadow:0 0 0 1px var(--ink); }
 .dot.lo { border-color:var(--faint); }
@@ -270,6 +315,7 @@ textarea.note { height:96px; padding:12px 14px; resize:vertical; line-height:1.4
   <div class="field"><label for="f-tip">Tipologia</label><select id="f-tip"><option value="">T2 ou maior</option><option value="3">T3 ou maior</option></select></div>
   <div class="field"><label for="f-wc">Duas ou mais casas de banho</label><input type="checkbox" id="f-wc"></div>
   <div class="field"><label for="f-part">Só particulares</label><input type="checkbox" id="f-part"></div>
+  <div class="field"><label for="f-alt">Mostrar casas sem metro perto mas com comboio ou bons acessos</label><input type="checkbox" id="f-alt" checked></div>
   <button class="primary" data-close>Ver resultados</button>
 </div></div>
 
@@ -315,7 +361,10 @@ textarea.note { height:96px; padding:12px 14px; resize:vertical; line-height:1.4
   <p class="small">Taxa por omissão: Euribor a 12 meses de novembro de 2026 (3,31%) mais um spread de 0,85%. Se a compra for a dois e só um tiver direito ao IMT Jovem, a isenção aplica-se só à sua parte. O IMI é estimado. Valores indicativos: confirma com o banco.</p>
   <div class="row2"><button class="secondary" id="fin-repor">Repor valores</button><button class="primary" style="margin:0;height:44px" data-close>Guardar</button></div>
 </div></div>
-<div id="picking">Toca no mapa para marcar o local</div>
+<div id="picking"><p>Arrasta o pin até ao local (ou toca no mapa)</p>
+  <div class="row2"><button class="secondary" id="pick-cancel">Cancelar</button><button class="primary" style="margin:0;height:44px" id="pick-ok">Guardar local</button></div></div>
+<div id="lb" role="dialog" aria-label="Fotos"><div class="lbh"><span id="lb-n"></span>
+  <button id="lb-x" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="lb-track"></div></div>
 
 <script>
 {
@@ -374,13 +423,14 @@ function filtered() {
   const smin = +$("f-score").value || 0, pmax = +$("f-preco").value || Infinity, tip = +$("f-tip").value || 0;
   const xs = D.imoveis.filter(p => {
     const m = marks[p.id] || {}, ativo = p.status === "ativo", ok = ativo && !p.rejeitado && !m.descartado;
-    const pass = {aprovados: ok, favoritos: !!m.favorito, novos: ok && daysAgo(p.first_seen) <= 7, baixaram: ativo && p.price_drops > 0, oportunidades: isOpp(p),
+    const pass = {aprovados: ok, favoritos: !!m.favorito, novos: ok && daysAgo(p.published_at || p.first_seen) <= 7, baixaram: ativo && p.price_drops > 0, oportunidades: isOpp(p),
                   todos: ativo, rejeitados: ativo && p.rejeitado, retirados: !ativo, descartados: !!m.descartado}[vista];
     if (!pass) return false;
     if (p.score < smin || (p.price || 0) > pmax) return false;
     if (tip && (p.rooms || 0) < tip) return false;
     if ($("f-wc").checked && !(p.bathrooms >= 2)) return false;
     if ($("f-part").checked && p.seller_type !== "particular") return false;
+    if (!$("f-alt").checked && p.acesso_alternativo && (p.metro.minutos ?? 0) > 10) return false;
     return true;
   });
   const key = {score: p => -p.score, preco: p => p.price || 1e12,
@@ -414,7 +464,7 @@ function specGrid(p) {
 }
 function tagsOf(p) {
   const tags = [];
-  if (daysAgo(p.first_seen) <= 7) tags.push(`<span class="tag dark">Nova</span>`);
+  if (daysAgo(p.published_at || p.first_seen) <= 7) tags.push(`<span class="tag dark">Nova</span>`);
   if (p.price_drops && p.price_max_seen) tags.push(`<span class="tag dark">Baixou ${Math.round(100 * (p.price_max_seen - p.price) / p.price_max_seen)}%</span>`);
   if (isOpp(p) && !p.price_drops) tags.push(`<span class="tag dark">Oportunidade</span>`);
   const mk = marks[p.id] || {};
@@ -433,7 +483,13 @@ function tagsOf(p) {
 }
 const whereLine = p => [morada(p) || p.parish, morada(p) && p.parish && !morada(p).includes(p.parish) ? p.parish : ""].filter(Boolean).join(", ");
 const metroLine = p => p.location_unknown ? "Localização por confirmar" :
-  `Metro ${p.metro.estacao}, ${Math.round(p.metro.minutos)} min a pé` + (p.marques_km != null ? ` · Marquês ${num(p.marques_km, 1)} km` : "");
+  (p.acesso_alternativo && p.metro.minutos > 10 ? `Sem metro perto (${Math.round(p.metro.minutos)} min) · ${p.comboio ? `Comboio ${p.comboio.estacao}, ${Math.round(p.comboio.minutos)} min` : p.acesso_alternativo}`
+    : `Metro ${p.metro.estacao}, ${Math.round(p.metro.minutos)} min a pé`) + (p.marques_km != null ? ` · Marquês ${num(p.marques_km, 1)} km` : "");
+const pubLine = p => {
+  const d = p.published_at || p.first_seen; if (!d) return "";
+  const n = daysAgo(d), when = n <= 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`;
+  return `Publicada a ${new Date(d).toLocaleDateString("pt-PT", {day: "numeric", month: "long"})}, ${when}`;
+};
 
 function card(p) {
   const m = marks[p.id] || {};
@@ -445,6 +501,7 @@ function card(p) {
       <div class="l1"><span class="price">${eur(p.price)}</span>${p.preco_m2 ? `<span class="m2"><b>${num(p.preco_m2)} €</b>/m²</span>` : ""}</div>
       <div class="where">${esc(whereLine(p) || "Lisboa")}</div>
       <div class="specs">${esc(metroLine(p))}</div>
+      <div class="pub">${esc(pubLine(p))}</div>
       ${specGrid(p)}
       <div class="tags">${tagsOf(p)}</div>
     </button>
@@ -641,14 +698,18 @@ function detail(p) {
     return `<li><div><a href="${esc(a.url)}" target="_blank" rel="noopener" class="lnk">${SRC[a.source] || esc(a.source)}</a>${a.status === "retirado" ? " (retirado)" : ""}<div class="h">${h}</div></div><b>${eur(a.price)}</b></li>`;
   }).join("");
   return `
-    <div class="gal">${(p.photos.length ? p.photos : [""]).slice(0, 30).map(u => u ? `<img loading="lazy" src="${esc(u)}" alt="">` : `<div class="noph"></div>`).join("")}</div>
+    <div class="ph-wrap"><div class="gal">${(p.photos.length ? p.photos : [""]).slice(0, 30).map((u, i) => u ? `<img loading="lazy" src="${esc(u)}" alt="" data-lb="fotos" data-i="${i}">` : `<div class="noph"></div>`).join("")}</div>
+      ${(p.plans || []).length ? `<button class="plans-btn" data-lb="plantas" data-i="0"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M3 3h18v18H3zM3 12h8M11 3v13M15 12h6"/></svg>${p.plans.length > 1 ? p.plans.length + " plantas" : "Planta"}</button>` : ""}</div>
     <div class="fbody">
     <div class="l1"><span class="price big">${eur(p.price)}</span><span class="score inl ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)} pontos</span></div>
     <div class="where">${esc(whereLine(p) || "Lisboa")}</div>
     ${p.address_hint && !p.address ? `<div class="small" style="margin-top:0">Rua referida no texto do anúncio. Confirma com o vendedor.</div>` : ""}
     <div class="specs">${esc(metroLine(p))}</div>
+    <div class="pub">${esc(pubLine(p))}</div>
     ${specGrid(p)}
     <div class="tags">${tagsOf(p)}</div>
+    ${(p.plans || []).length ? `<div class="sec" style="margin-top:14px"><h3>Plantas</h3><div class="plans">${p.plans.map((u, i) => `<img loading="lazy" src="${esc(u)}" alt="Planta" data-lb="plantas" data-i="${i}">`).join("")}</div></div>`
+      : p.floor_plan ? `<p class="small">O anúncio tem planta: vê-a no anúncio original.</p>` : ""}
     ${p.title ? `<p class="ttl">${esc(p.title)}</p>` : ""}
     <div class="acts">
       <button data-act="favorito" class="${m.favorito ? "on" : ""}">Favorita</button>
@@ -690,6 +751,7 @@ function detail(p) {
 let fichaP = null;
 function openFicha(p, push = true) {
   fichaP = p;
+  if (!(marks[p.id] || {}).visto) { marks[p.id] = {...(marks[p.id] || {}), visto: Date.now()}; saveMarks(); if (cores === "estado") drawMap(lastXs); }
   $("ficha-body").innerHTML = detail(p);
   $("ficha-body").scrollTop = 0;
   $("ficha-fav").classList.toggle("on", !!(marks[p.id] || {}).favorito);
@@ -702,13 +764,24 @@ function openFicha(p, push = true) {
   L.circleMarker([p.lat, p.lon], {radius: 11, color: "#0a0a0a", weight: 3, fillColor: "#fff", fillOpacity: 1}).addTo(selLayer);
   fillTrips($("ficha-body").querySelector(".trips"), p);
 }
+function openLb(urls, i, plan) {
+  $("lb-track").innerHTML = urls.map(u => `<div class="${plan ? "plan" : ""}"><img src="${esc(u)}" alt=""></div>`).join("");
+  $("lb").classList.add("show");
+  const tr = $("lb-track"), n = urls.length;
+  const upd = () => $("lb-n").textContent = `${Math.round(tr.scrollLeft / tr.clientWidth) + 1} de ${n}`;
+  tr.onscroll = upd;
+  requestAnimationFrame(() => { tr.scrollLeft = i * tr.clientWidth; upd(); });
+  history.pushState({...(history.state || {}), lb: 1}, "");
+}
+const closeLb = () => $("lb").classList.remove("show");
+$("lb-x").addEventListener("click", () => history.state && history.state.lb ? history.back() : closeLb());
 function closeFicha() {
   $("ficha").classList.remove("show");
   document.body.classList.remove("com-ficha");
   selLayer.clearLayers(); fichaP = null;
 }
 $("ficha-back").addEventListener("click", () => history.state && history.state.ficha ? history.back() : closeFicha());
-window.addEventListener("popstate", e => { if (e.state && e.state.ficha) { const p = D.imoveis.find(x => x.id === e.state.ficha); if (p) openFicha(p, false); } else closeFicha(); });
+window.addEventListener("popstate", e => { if ($("lb").classList.contains("show")) { closeLb(); return; } if (e.state && e.state.ficha) { const p = D.imoveis.find(x => x.id === e.state.ficha); if (p) openFicha(p, false); } else closeFicha(); });
 function toggleMark(id, a) {
   marks[id] = marks[id] || {};
   if (a === "comparar") {
@@ -723,6 +796,8 @@ $("ficha").addEventListener("click", e => {
   if (!fichaP) return;
   const ver = e.target.closest("[data-ver]");
   if (ver) { showRoute(fichaP, locais[+ver.dataset.ver]); return; }
+  const lb = e.target.closest("[data-lb]");
+  if (lb) { const plan = lb.dataset.lb === "plantas"; openLb(plan ? fichaP.plans : fichaP.photos.slice(0, 30), +lb.dataset.i, plan); return; }
   const act = e.target.closest("[data-act]");
   if (act) toggleMark(fichaP.id, act.dataset.act);
   if (e.target.closest("[data-open-contas]")) { drawContas(); sheet("contas", true); }
@@ -743,13 +818,25 @@ function render() {
   drawMap(xs);
 }
 let lastXs = [], lastBig = null;
+let cores = localStorage.getItem("tilo-cores") || "pontos";
+const heartFill = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.4A5.2 5.2 0 0 1 12 6.3a5.2 5.2 0 0 1 9.5 5.3C19.5 16.4 12 21 12 21z"/></svg>';
+function legend() {
+  $("legend").innerHTML = cores === "estado"
+    ? `<div><i class="fv"></i>Favoritas</div><div><i class="nv"></i>Ainda não vistas</div><div><i class="vs"></i>Já vistas</div>`
+    : `<div><i class="hi"></i>70 pontos ou mais</div><div><i></i>50 a 69 pontos</div><div><i class="lo"></i>Menos de 50</div>`;
+  $("btn-cores").textContent = cores === "estado" ? "Cores: vistas e favoritas" : "Cores: pontuação";
+  $("btn-cores").classList.toggle("on", cores === "estado");
+}
 function drawMap(xs) {
   lastXs = xs; lastBig = map.getZoom() >= 15;
   layer.clearLayers();
   xs.forEach(p => {
-    const t = tier(p.score);
+    const mk = marks[p.id] || {};
+    const t = cores === "estado" ? (mk.favorito ? "fv" : mk.visto ? "vs" : "nv") : tier(p.score);
+    const alt = p.acesso_alternativo && p.metro.minutos > 10 ? " alt" : "";
+    const z = cores === "estado" ? (mk.favorito ? 3000 : mk.visto ? 0 : 1500) : Math.round(p.score * 10);
     L.marker([p.lat, p.lon], {icon: L.divIcon({className: "", iconSize: [0, 0],
-        html: lastBig ? `<div class="pin ${t}">${kEur(p.price)}</div>` : `<div class="dot ${t}"></div>`}), riseOnHover: true, zIndexOffset: Math.round(p.score * 10)})
+        html: lastBig ? `<div class="pin ${t}">${mk.favorito && cores === "estado" ? heartFill : ""}${kEur(p.price)}</div>` : `<div class="dot ${t}${alt}"></div>`}), riseOnHover: true, zIndexOffset: z})
       .addTo(layer).bindTooltip(`${eur(p.price)} · T${p.rooms ?? ""} · ${Math.round(p.score)} pontos`, {direction: "top"})
       .on("click", () => { if (!picking) openFicha(p); });
   });
@@ -837,17 +924,26 @@ async function fillTrips(el, p) {
 }
 async function showRoute(p, l) {
   routeLayer.clearLayers();
+  routeFrom = p; $("route-bar").classList.add("show"); $("btn-cores").classList.add("hide");
   const [a, b] = ends(p, l), pts = [a, b];
   try { const c = await osrm("car", a, b); L.polyline(c.geo, {color: "#0a0a0a", weight: 5, opacity: .85}).bindTooltip("Carro").addTo(routeLayer); pts.push(...c.geo); } catch (_) {}
   try { const f = await osrm("foot", a, b); L.polyline(f.geo, {color: "#6e6e73", weight: 4, dashArray: "2 7", lineCap: "round"}).bindTooltip("A pé").addTo(routeLayer); } catch (_) {}
   const mt = metroTrip(a[0], a[1], b[0], b[1], modo);
   if (!mt.walkOnly) L.polyline([a, ...mt.path.map(s => [s.lat, s.lon]), b], {color: "#0a0a0a", weight: 3, dashArray: "10 6"}).bindTooltip("Metro: " + mt.path.map(s => s.name).join(" → ")).addTo(routeLayer);
-  L.marker([l.lat, l.lon], {icon: L.divIcon({className: "", iconSize: [0, 0], html: `<div class="pin place">${esc(l.nome)}</div>`})}).addTo(routeLayer);
   if (isPhone()) { if (history.state && history.state.ficha) history.back(); else closeFicha(); tab(true); }
   map.fitBounds(L.latLngBounds(pts), {padding: [48, 48]});
 }
+let routeFrom = null;
+const pinSvg = '<svg viewBox="0 0 24 28"><path d="M12 27s-9-8.3-9-15a9 9 0 0 1 18 0c0 6.7-9 15-9 15z"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg>';
+const locaisLayer = L.layerGroup().addTo(map);
+function drawLocaisMap() {
+  locaisLayer.clearLayers();
+  locais.forEach(l => L.marker([l.lat, l.lon], {zIndexOffset: 4000, icon: L.divIcon({className: "", iconSize: [0, 0], html: `<div class="local-pin"><b>${esc(l.nome)}</b>${pinSvg}</div>`})})
+    .bindTooltip(esc(l.morada || l.nome), {direction: "top"}).addTo(locaisLayer));
+}
 function drawLocais() {
-  $("lista-locais").innerHTML = locais.map((l, i) => `<li><div><b>${esc(l.nome)}</b><span class="ad">${esc(l.morada || "Marcado no mapa")}</span></div><button data-del="${i}">Apagar</button></li>`).join("");
+  drawLocaisMap();
+  $("lista-locais").innerHTML = locais.map((l, i) => `<li><div><b>${esc(l.nome)}</b><span class="ad">${esc(l.morada || "Marcado no mapa")}</span></div><div><button data-show="${i}">Ver no mapa</button><button data-del="${i}">Apagar</button></div></li>`).join("");
   document.querySelectorAll("#modo button").forEach(b => b.classList.toggle("on", b.dataset.m === modo));
 }
 function addLocal(lat, lon, morada) {
@@ -860,7 +956,10 @@ const openLocais = () => { drawLocais(); sheet("locais", true); };
 $("btn-locais").addEventListener("click", openLocais);
 $("ficha").addEventListener("click", e => { if (e.target.closest("[data-open-locais]")) openLocais(); });
 $("modo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; modo = b.dataset.m; localStorage.setItem("tilo-modo", modo); drawLocais(); });
-$("lista-locais").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; locais.splice(+b.dataset.del, 1); saveLocais(); drawLocais(); });
+$("lista-locais").addEventListener("click", e => {
+  const sh = e.target.closest("[data-show]");
+  if (sh) { const l = locais[+sh.dataset.show]; sheet("locais", false); if (isPhone()) tab(true); setTimeout(() => map.setView([l.lat, l.lon], 16), 80); return; }
+  const b = e.target.closest("[data-del]"); if (!b) return; locais.splice(+b.dataset.del, 1); saveLocais(); drawLocais(); });
 $("btn-pesquisar").addEventListener("click", async () => {
   const q = $("novo-morada").value.trim(); if (!q) return;
   const box = $("sugestoes"); box.textContent = "A procurar…";
@@ -870,9 +969,18 @@ $("btn-pesquisar").addEventListener("click", async () => {
   } catch (_) { box.innerHTML = `<p class="small">Não foi possível procurar agora. Escolhe no mapa.</p>`; }
 });
 $("sugestoes").addEventListener("click", e => { const d = e.target.closest("[data-lat]"); if (d) addLocal(d.dataset.lat, d.dataset.lon, d.textContent.split(",").slice(0, 3).join(",")); });
-let picking = false;
-$("btn-mapa").addEventListener("click", () => { picking = true; sheet("locais", false); $("picking").style.display = "block"; if (isPhone()) tab(true); });
-map.on("click", e => { if (!picking) return; picking = false; $("picking").style.display = "none"; addLocal(e.latlng.lat, e.latlng.lng, ""); openLocais(); });
+let picking = false, pickMarker = null;
+function endPick() { picking = false; $("picking").style.display = "none"; if (pickMarker) { map.removeLayer(pickMarker); pickMarker = null; } }
+$("btn-mapa").addEventListener("click", () => {
+  picking = true; sheet("locais", false); $("picking").style.display = "block"; if (isPhone()) tab(true);
+  setTimeout(() => {
+    pickMarker = L.marker(map.getCenter(), {draggable: true, autoPan: true, zIndexOffset: 5000,
+      icon: L.divIcon({className: "drag-pin", iconSize: [44, 52], iconAnchor: [22, 50], html: pinSvg})}).addTo(map);
+  }, 120);
+});
+map.on("click", e => { if (picking && pickMarker) pickMarker.setLatLng(e.latlng); });
+$("pick-cancel").addEventListener("click", () => { endPick(); openLocais(); });
+$("pick-ok").addEventListener("click", () => { if (!pickMarker) return; const ll = pickMarker.getLatLng(); endPick(); addLocal(ll.lat, ll.lng, ""); openLocais(); });
 map.on("zoomend", () => { if ((map.getZoom() >= 15) !== lastBig) drawMap(lastXs); });
 
 function tab(mapa) {
@@ -883,6 +991,14 @@ function tab(mapa) {
 }
 $("t-lista").addEventListener("click", () => tab(false));
 $("t-mapa").addEventListener("click", () => tab(true));
+map.getContainer().insertAdjacentHTML("beforeend", `<div id="legend" class="map-ui"></div><button id="btn-cores" class="map-ui"></button>
+  <div id="route-bar" class="map-ui"><button class="main" id="route-back"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Voltar à casa</button><button id="route-clear">Fechar trajeto</button></div>`);
+["legend", "btn-cores", "route-bar"].forEach(id => L.DomEvent.disableClickPropagation($(id)));
+$("btn-cores").addEventListener("click", () => { cores = cores === "estado" ? "pontos" : "estado"; localStorage.setItem("tilo-cores", cores); legend(); drawMap(lastXs); });
+$("route-back").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); if (routeFrom) openFicha(routeFrom); });
+$("route-clear").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); });
+legend();
+drawLocaisMap();
 setTopH();
 render();
 updateCompareBar();

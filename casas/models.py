@@ -28,6 +28,7 @@ class Listing:
     floor_plan: bool = False
     language: str = "pt"
     published_at: str = ""
+    plans: list[str] = field(default_factory=list)   # imagens das plantas
     address: str = ""                    # rua, quando o site a dá
     garage: Optional[bool] = None
     storage: Optional[bool] = None

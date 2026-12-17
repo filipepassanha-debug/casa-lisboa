@@ -98,6 +98,7 @@ def merge(group: list[dict]) -> dict:
         "photos": next((l["photos"] for l in act if len(l["photos"]) > 1), act[0]["photos"]),
         "floor_plan": any(l["floor_plan"] for l in act),
         "address": _first(l.get("address") for l in act) or "",
+        "plans": next((l.get("plans") for l in act if l.get("plans")), []),
         "garage": _first(l.get("garage") for l in act),
         "storage": _first(l.get("storage") for l in act),
         "year": _first(l.get("year") for l in act),
@@ -164,8 +165,23 @@ def score(p: dict, cfg: dict) -> dict:
         warnings.append("Localização desconhecida (anunciante não indicou): confirmar morada")
         metro_min, dm = 8.0, 3.0   # valores neutros para não ganhar nem perder pontos por engano
         p["metro"]["minutos"], p["marques_km"] = None, None
+    alt = None
+    if metro_min > ex["metro_max_min"] and not p["location_unknown"]:
+        tr, td = geo.nearest_train(p["lat"], p["lon"])
+        tmin = geo.walk_minutes(td, cfg)
+        if tmin <= ex.get("comboio_max_min", 0):
+            alt = f"Comboio {tr['name']} a {tmin:.0f} min a pé"
+            p["comboio"] = {"estacao": tr["name"], "minutos": round(tmin, 1)}
+        else:
+            for z in ex.get("zonas_bons_acessos", []):
+                if geo.haversine_m(p["lat"], p["lon"], z["lat"], z["lon"]) <= z["raio_km"] * 1000:
+                    alt = z["nome"]
+                    break
+    p["acesso_alternativo"] = alt
     if metro_min > ex["metro_max_min"]:
-        if dm > ex["zona_central_km"]:
+        if dm > ex["zona_central_km"] and alt:
+            warnings.append(f"Sem metro a 10 min ({metro_min:.0f} min). Outra opção: {alt}")
+        elif dm > ex["zona_central_km"]:
             reasons.append(f"{metro_min:.0f} min a pé do metro e a {dm:.1f} km do Marquês")
         else:
             warnings.append(f"Metro a {metro_min:.0f} min, mas muito central (exceção: confirmar Carris)")
@@ -206,6 +222,8 @@ def score(p: dict, cfg: dict) -> dict:
 
     # ---- pontuação ----
     parts["metro"] = _lin(metro_min, 3, 15)
+    if p.get("comboio"):   # o comboio vale metade do metro
+        parts["metro"] = max(parts["metro"], 0.5 * _lin(p["comboio"]["minutos"], 3, 15))
     parts["marques"] = _lin(dm, 1.0, 6.0)
     b = p["bathrooms"]
     if b is not None and b >= 2:

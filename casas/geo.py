@@ -21,6 +21,15 @@ def stations() -> list[dict]:
     return json.loads((DATA / "metro_stations.json").read_text())["stations"]
 
 
+def nearest_train(lat, lon):
+    best, best_d = None, None
+    for s in json.loads((DATA / "train_stations.json").read_text())["stations"]:
+        d = haversine_m(lat, lon, s["lat"], s["lon"])
+        if best_d is None or d < best_d:
+            best, best_d = s, d
+    return best, best_d
+
+
 def nearest_station(lat, lon, include_planned: bool) -> tuple[dict, float] | tuple[None, None]:
     best, best_d = None, None
     for s in stations():

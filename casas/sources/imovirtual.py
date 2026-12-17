@@ -69,7 +69,7 @@ def search(fetcher, cfg) -> list[Listing]:
     return out
 
 
-DETAILS_VERSION = 1  # 1: garagem, arrecadação, ano, certificado, rua
+DETAILS_VERSION = 2  # 1: garagem, arrecadação, ano, certificado, rua; 2: plantas
 
 
 def details(fetcher, l: Listing) -> Listing | None:
@@ -123,7 +123,10 @@ def details(fetcher, l: Listing) -> Listing | None:
     l.location_precise = radius <= 300
     imgs = ad.get("images") or []
     l.photos = [i.get("large") or i.get("medium") or i.get("url") for i in imgs if isinstance(i, dict)][:30]
-    l.floor_plan = any(isinstance(i, dict) and i.get("isFloorPlan") for i in imgs) or bool(ad.get("floorPlans"))
+    plans = [i.get("large") or i.get("medium") or i.get("url") for i in imgs if isinstance(i, dict) and i.get("isFloorPlan")]
+    plans += [u for u in (ad.get("floorPlans") or []) if isinstance(u, str)]
+    l.plans = list(dict.fromkeys(u for u in plans if u))[:10]
+    l.floor_plan = bool(l.plans) or any(isinstance(i, dict) and i.get("isFloorPlan") for i in imgs) or bool(ad.get("floorPlans"))
     l.seller_type = "particular" if ad.get("advertiserType") == "private" else "agencia"
     l.has_details = True
     return l
