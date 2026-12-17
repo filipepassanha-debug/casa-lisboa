@@ -1,0 +1,20 @@
+{
+ "gerado_em": "2026-12-17T16:25:38.789670+00:00",
+ "concelho": {
+  "T4 ou mais": 4655,
+  "T3": 4891,
+  "Total": 5192,
+  "T2": 5222,
+  "T0 ou T1": 5956,
+  "Famílias": 5362,
+  "Restantes setores institucionais": 4788
+ },
+ "freguesias": {},
+ "periodo": "2.º Trimestre de 2026",
+ "fonte": [
+  "0012241: Valor mediano das vendas de alojamentos familiares nos últimos 12 meses (Metodologia 2022 - €/ m²) por Localização geográfica (NUTS - 2024) e Tipologi (2.º Trimestre de 2026, 5 valores de Lisboa)",
+  "0012057: Publicações periódicas eletrónicas (Metodologia 2022 - N.º) por Idioma dominante da publicação eletrónica e Tipo de publicação periódica; Anual - INE, (2025, 0 valores de Lisboa)",
+  "0012240: Valor mediano das vendas de alojamentos familiares (Metodologia 2022 - €/ m²) por Localização geográfica (NUTS - 2024) e Setor institucional do compra (2.º Trimestre de 2026, 3 valores de Lisboa)",
+  "0011853: Índice de produção na construção e obras públicas - bruto (Taxa de variação mensal - Base 2021 - %) por Atividade económica (CAE Rev. 3); Mensal - INE (Outubro de 2026, 0 valores de Lisboa)"
+ ]
+}
