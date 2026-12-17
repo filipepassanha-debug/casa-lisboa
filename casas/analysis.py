@@ -98,6 +98,7 @@ def merge(group: list[dict]) -> dict:
         "photos": next((l["photos"] for l in act if len(l["photos"]) > 1), act[0]["photos"]),
         "floor_plan": any(l["floor_plan"] for l in act),
         "address": _first(l.get("address") for l in act) or "",
+        "novidades": sorted((e for l in group for e in l.get("events", [])), key=lambda e: e[0], reverse=True),
         "plans": next((l.get("plans") for l in act if l.get("plans")), []),
         "garage": _first(l.get("garage") for l in act),
         "storage": _first(l.get("storage") for l in act),
@@ -280,12 +281,13 @@ def score(p: dict, cfg: dict) -> dict:
     return p
 
 
-def build(rows, history, cfg) -> list[dict]:
+def build(rows, history, cfg, events=None) -> list[dict]:
     listings = []
     for r in rows:
         d = json.loads(r["data"])
         d.update(status=r["status"], removed_at=r["removed_at"], first_seen=r["first_seen"],
-                 price=r["price"] or d.get("price"), history=history.get((r["source"], r["source_id"]), []))
+                 price=r["price"] or d.get("price"), history=history.get((r["source"], r["source_id"]), []),
+                 events=(events or {}).get((r["source"], r["source_id"]), []))
         if not geo.in_bbox(d["lat"], d["lon"], cfg["pesquisa"]["bbox"]):
             continue
         listings.append(d)

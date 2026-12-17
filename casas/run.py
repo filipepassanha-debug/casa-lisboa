@@ -96,7 +96,9 @@ def main(argv=None):
         except Exception as e:
             print(f"  aviso: pontos de interesse: {e}", file=sys.stderr)
 
-    props = analysis.build(db.all(), db.history(), cfg)
+    from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+    since = (_dt.now(_tz.utc) - _td(days=45)).replace(microsecond=0).isoformat()
+    props = analysis.build(db.all(), db.history(), cfg, db.events(since))
     out = site.build(props, report, cfg, ts, ROOT / "site")
     print(f"Página gerada: {out}  ({len(props)} imóveis, {sum(not p['rejeitado'] and p['status']=='ativo' for p in props)} aprovados)")
     failed = [n for n, r in report.items() if not r["ok"]]

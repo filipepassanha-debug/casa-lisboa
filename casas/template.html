@@ -207,6 +207,17 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
 #picking p { margin:0 0 10px; font-weight:600; }
 @media (min-width: 901px) { body #picking { left:auto; right:24px; bottom:24px; width:360px; } }
 
+/* novidades */
+.fday { font-size:13px; color:var(--mute); font-weight:700; margin:18px 0 6px; }
+.fday::first-letter { text-transform:uppercase; }
+.fday:first-child { margin-top:0; }
+.fitem { display:flex; gap:12px; width:100%; text-align:left; border:0; background:none; padding:10px 0; border-bottom:1px solid var(--line); align-items:center; }
+.fth { width:64px; height:64px; border-radius:12px; overflow:hidden; background:var(--soft); flex:none; }
+.fth img { width:100%; height:100%; object-fit:cover; }
+.ftx { display:flex; flex-direction:column; gap:1px; font-size:13px; color:var(--mute); }
+.ftx b { color:var(--ink); font-size:15px; display:flex; align-items:center; gap:6px; }
+.fnew { width:8px; height:8px; border-radius:50%; background:#1b2f6b; display:inline-block; flex:none; }
+
 /* folhas (filtros, locais) */
 .sheet { display:none; position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.4); }
 .sheet.show { display:flex; align-items:flex-end; justify-content:center; }
@@ -282,6 +293,7 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   </div>
   <div class="chips" id="chips">
     <button class="chip on" data-v="aprovados">Recomendadas</button>
+    <button class="chip" data-v="novidades" id="chip-nov">Novidades</button>
     <button class="chip" data-v="favoritos">Favoritas</button>
     <button class="chip" data-v="oportunidades">Oportunidades</button>
     <button class="chip" data-v="novos">Novas</button>
@@ -612,6 +624,45 @@ const lastDropAt = p => {
 const isOpp = p => p.status === "ativo" && !p.rejeitado && !(marks[p.id] || {}).descartado && (p.price_drops > 0 || (zoneDiff(p) ?? 0) <= -15);
 const LAST_VISIT = +(localStorage.getItem("tilo-ultima-visita") || 0);
 localStorage.setItem("tilo-ultima-visita", String(Date.now()));
+// ---------- novidades ----------
+const FLD = {floor: v => "andar " + andar(v), lift: v => v ? "com elevador" : "sem elevador", bathrooms: v => v + " WC", area: v => Math.round(v) + " m²",
+             garage: v => v ? "com garagem" : "sem garagem", storage: v => v ? "com arrecadação" : "sem arrecadação", address: v => "morada " + v,
+             year: v => "construída em " + v, energy: v => "certificado " + v};
+function evText(e) {
+  const [ts, src, kind, d] = e, site = SRC[src] || src;
+  if (kind === "novo") return [`Nova casa no ${site}`, ""];
+  if (kind === "preco") { const [a, b] = d, diff = b - a;
+    return [diff < 0 ? `Baixou ${eur(-diff)} (${Math.round(-100 * diff / a)}%)` : `Subiu ${eur(diff)}`, `De ${eur(a)} para ${eur(b)} no ${site}`]; }
+  if (kind === "fotos") return [d === 1 ? "1 foto nova" : `${d} fotos novas`, site];
+  if (kind === "plantas") return [d > 1 ? `${d} plantas adicionadas` : "Planta adicionada", site];
+  if (kind === "retirado") return [`Retirada do ${site}`, ""];
+  if (kind === "reativado") return [`Voltou a estar anunciada no ${site}`, ""];
+  if (kind === "dados") {
+    const n = Object.entries(d.novos || {}).filter(([k]) => FLD[k]).map(([k, v]) => FLD[k](v));
+    const m = Object.entries(d.mudou || {}).filter(([k]) => FLD[k]).map(([k, [a, b]]) => `${FLD[k](a)} passou a ${FLD[k](b)}`);
+    return [m.length ? "Dados corrigidos" : "Dados novos", [...n, ...m].join(", ")];
+  }
+  return [kind, ""];
+}
+const feedEvents = () => D.imoveis.filter(p => !p.rejeitado || (marks[p.id] || {}).favorito)
+  .flatMap(p => (p.novidades || []).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
+const novSince = () => feedEvents().filter(x => +new Date(x.e[0]) > LAST_VISIT).length;
+function feedHtml() {
+  const xs = feedEvents().slice(0, 300);
+  if (!xs.length) return `<div class="empty">Ainda sem novidades. A cada recolha aparecem aqui as casas novas, as mudanças de preço, as fotos e os dados novos.</div>`;
+  let day = "", out = "";
+  xs.forEach(({p, e}) => {
+    const d = new Date(e[0]).toLocaleDateString("pt-PT", {weekday: "long", day: "numeric", month: "long"});
+    if (d !== day) { day = d; out += `<h3 class="fday">${esc(d)}</h3>`; }
+    const [t, sub] = evText(e), fresh = LAST_VISIT && +new Date(e[0]) > LAST_VISIT, fav = (marks[p.id] || {}).favorito;
+    out += `<button class="fitem" data-feed="${esc(p.id)}">
+      <span class="fth">${p.photos[0] ? `<img loading="lazy" src="${esc(p.photos[0])}" alt="">` : ""}</span>
+      <span class="ftx"><b>${fresh ? '<i class="fnew"></i>' : ""}${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}
+        <span>${eur(p.price)} · ${p.rooms != null ? "T" + p.rooms + " · " : ""}${esc(whereLine(p) || "Lisboa")}${fav ? " · Favorita" : ""}</span></span></button>`;
+  });
+  return out;
+}
+
 function oppBanner() {
   if (!LAST_VISIT) return "";
   const xs = D.imoveis.filter(p => isOpp(p) && (+new Date(p.first_seen) > LAST_VISIT || lastDropAt(p) > LAST_VISIT));
@@ -814,6 +865,8 @@ $("ficha").addEventListener("input", e => {
 function render() {
   const xs = filtered();
   $("count").textContent = xs.length === 1 ? "1 casa" : `${num(xs.length)} casas`;
+  if (vista === "novidades") { $("list").innerHTML = feedHtml(); $("count").textContent = "O que mudou nas casas, das mais recentes para as mais antigas";
+    drawMap([...new Set(feedEvents().slice(0, 300).map(x => x.p))]); return; }
   $("list").innerHTML = (vista === "aprovados" ? oppBanner() : "") + (xs.length ? xs.slice(0, 200).map(card).join("") : `<div class="empty">Nenhuma casa com estes filtros.</div>`);
   drawMap(xs);
 }
@@ -843,6 +896,8 @@ function drawMap(xs) {
 }
 
 $("list").addEventListener("click", e => {
+  const fd = e.target.closest("[data-feed]");
+  if (fd) { openFicha(D.imoveis.find(p => p.id === fd.dataset.feed)); return; }
   if (e.target.closest("[data-opp]")) { document.querySelector('.chip[data-v="oportunidades"]').click(); return; }
   const c = e.target.closest(".card"); if (!c) return;
   const id = c.dataset.id, p = D.imoveis.find(x => x.id === id);
@@ -999,6 +1054,7 @@ $("route-back").addEventListener("click", () => { routeLayer.clearLayers(); $("r
 $("route-clear").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); });
 legend();
 drawLocaisMap();
+{ const n = novSince(); if (n) $("chip-nov").textContent = `Novidades · ${n}`; }
 setTopH();
 render();
 updateCompareBar();
