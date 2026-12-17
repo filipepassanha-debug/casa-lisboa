@@ -1,7 +1,10 @@
-// Cloudflare Worker: serve a página estática de site/ atrás de uma palavra-passe (segredo PASSWORD)
+// Cloudflare Worker: serve a página estática de site/ (palavra-passe opcional: segredo PASSWORD)
+// e guarda a partilha de favoritas e notas entre telemóveis (Durable Object com SQLite, incluído no plano grátis).
 {
   "name": "casa-lisboa",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": true }
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "PARTILHA", "class_name": "Partilha" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Partilha"] }]
 }

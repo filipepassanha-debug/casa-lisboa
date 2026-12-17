@@ -328,6 +328,7 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   <div class="field"><label for="f-wc">Duas ou mais casas de banho</label><input type="checkbox" id="f-wc"></div>
   <div class="field"><label for="f-part">Só particulares</label><input type="checkbox" id="f-part"></div>
   <div class="field"><label for="f-alt">Mostrar casas sem metro perto mas com comboio ou bons acessos</label><input type="checkbox" id="f-alt" checked></div>
+  <button class="secondary" style="width:100%;margin-top:16px" id="btn-partilha">Partilhar favoritas e notas com outra pessoa</button>
   <button class="primary" data-close>Ver resultados</button>
 </div></div>
 
@@ -373,6 +374,12 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   <p class="small">Taxa por omissão: Euribor a 12 meses de novembro de 2026 (3,31%) mais um spread de 0,85%. Se a compra for a dois e só um tiver direito ao IMT Jovem, a isenção aplica-se só à sua parte. O IMI é estimado. Valores indicativos: confirma com o banco.</p>
   <div class="row2"><button class="secondary" id="fin-repor">Repor valores</button><button class="primary" style="margin:0;height:44px" data-close>Guardar</button></div>
 </div></div>
+<div class="sheet" id="partilha"><div class="panel">
+  <div class="grab"></div>
+  <h2>Partilhar a dois</h2>
+  <div id="share-body"></div>
+  <button class="primary" data-close>Fechar</button>
+</div></div>
 <div id="picking"><p>Arrasta o pin até ao local (ou toca no mapa)</p>
   <div class="row2"><button class="secondary" id="pick-cancel">Cancelar</button><button class="primary" style="margin:0;height:44px" id="pick-ok">Guardar local</button></div></div>
 <div id="lb" role="dialog" aria-label="Fotos"><div class="lbh"><span id="lb-n"></span>
@@ -384,7 +391,7 @@ const D = /*__DADOS__*/null;
 const SRC = {imovirtual:"Imovirtual", casasapo:"Casa Sapo", olx:"OLX", idealista:"Idealista"};
 const $ = id => document.getElementById(id);
 const marks = JSON.parse(localStorage.getItem("casas-marks") || "{}");
-const saveMarks = () => localStorage.setItem("casas-marks", JSON.stringify(marks));
+const saveMarks = () => { localStorage.setItem("casas-marks", JSON.stringify(marks)); if (typeof scheduleSync === "function") scheduleSync(); };
 const num = (n, d = 0) => n.toLocaleString("pt-PT", {maximumFractionDigits: d, minimumFractionDigits: d});
 const eur = n => n == null ? "" : num(n) + " €";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -737,6 +744,38 @@ function adsHtml(p) {
   }).join("");
 }
 
+// ---------- margem de negociação (estimativa) ----------
+function margem(p) {
+  const f = [];
+  let lo = 3, hi = 6;
+  const dias = p.dias_a_venda;
+  if (dias != null) {
+    if (dias > 180) { lo += 3; hi += 5; f.push(`À venda há ${dias} dias: o vendedor já espera há muito`); }
+    else if (dias > 90) { lo += 2; hi += 3; f.push(`À venda há ${dias} dias`); }
+    else if (dias > 45) { lo += 1; hi += 1; f.push(`À venda há ${dias} dias`); }
+    else if (dias <= 14) { lo -= 1; hi -= 1; f.push("Acabou de ser publicada: menos margem"); }
+  }
+  if (p.price_drops) { lo += Math.min(p.price_drops, 2); hi += Math.min(p.price_drops, 3); f.push(p.price_drops > 1 ? `Já baixou ${p.price_drops} vezes` : "Já baixou de preço uma vez"); }
+  const d = zoneDiff(p);
+  if (d != null && d >= 10) { const x = Math.min(Math.round(d / 4), 5); lo += x - 1; hi += x; f.push(`Está ${d}% acima da média da zona`); }
+  else if (d != null && d <= -15) { lo -= 1; hi -= 2; f.push(`Já está ${-d}% abaixo da zona: pouca margem`); }
+  if (p.ine && p.preco_m2) { const di = Math.round(100 * (p.preco_m2 / p.ine.valor - 1));
+    if (di >= 25) { lo += 1; hi += 2; f.push(`Pede ${di}% mais do que o preço real das vendas (INE)`); } }
+  if (p.seller_type === "particular") { hi += 1; f.push("Vendedor particular: negociação direta"); }
+  if ((p.palavras_oportunidade || []).length) { lo += 1; hi += 2; f.push(`O anúncio diz "${p.palavras_oportunidade[0]}"`); }
+  if (p.anuncios.length > 1) { hi += 1; f.push(`Anunciada em ${p.anuncios.length} sites`); }
+  lo = Math.max(1, Math.min(lo, 15)); hi = Math.max(lo + 2, Math.min(hi, 18));
+  return {lo, hi, f};
+}
+function margemHtml(p) {
+  if (!p.price) return "";
+  const m = margem(p), r = x => eur(Math.round(x / 1000) * 1000);
+  return `<div class="big-n">${m.lo} a ${m.hi}%<span> de desconto possível</span></div>
+    <p style="margin:0 0 8px">Primeira oferta à volta de <b>${r(p.price * (1 - m.hi / 100))}</b>, com o objetivo de fechar perto de <b>${r(p.price * (1 - (m.lo + m.hi) / 200))}</b>.</p>
+    ${m.f.length ? `<ul class="warn">${m.f.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    <p class="small">Estimativa a partir do tempo à venda, descidas de preço e preço da zona. Não é uma avaliação.</p>`;
+}
+
 function detail(p) {
   const m = marks[p.id] || {};
   const parts = Object.entries(p.score_parts).map(([k, v]) =>
@@ -773,13 +812,16 @@ function detail(p) {
       <div class="field" style="border:0;padding:6px 0 0"><label for="visita-${esc(p.id)}">Data da visita</label><input type="date" class="text" style="width:auto;margin:0" id="visita-${esc(p.id)}" data-visita value="${esc(m.visita || "")}"></div></div>
     ${warns ? `<div class="sec"><h3>A confirmar</h3><ul class="warn">${warns}</ul></div>` : ""}
     <div class="sec"><h3>Preço</h3>${priceHistory(p)}</div>
+    <div class="sec"><h3>Margem para negociar</h3>${margemHtml(p)}</div>
     <div class="sec"><h3>Quanto custa</h3><div class="contas">${contasHtml(p)}</div></div>
     <div class="sec"><h3>Luz e ruído</h3>${luzHtml(p)}</div>
     ${pertoHtml(p)}
     <div class="sec"><h3>Trajetos</h3><div class="trips"></div></div>
     <div class="sec"><h3>Mais informação</h3><div class="facts">
       ${fact("Preço por m²", p.preco_m2 ? num(p.preco_m2) + " €/m²" : "")}
-      ${fact("Média da zona", p.mediana_zona_m2 ? num(p.mediana_zona_m2) + " €/m²" : "")}
+      ${fact("Média dos anúncios da zona", p.mediana_zona_m2 ? num(p.mediana_zona_m2) + " €/m²" : "")}
+      ${fact("Vendas reais (INE)", p.ine ? `${num(p.ine.valor)} €/m² em ${p.ine.onde}` : "")}
+      ${fact("Face às vendas reais", p.ine && p.preco_m2 ? (d => d <= 0 ? -d + "% abaixo" : d + "% acima")(Math.round(100 * (p.preco_m2 / p.ine.valor - 1))) : "")}
       ${fact("Metro futuro", p.metro_futuro ? `${p.metro_futuro.estacao}, ${Math.round(p.metro_futuro.minutos)} min` : "")}
       ${fact("Orientação solar", p.orientation || "Sem info")}
       ${fact("Condomínio", p.condo_fee ? p.condo_fee + " €/mês" : "Sem info")}
@@ -839,7 +881,7 @@ function toggleMark(id, a) {
     marks[id].comparar = marks[id].comparar ? 0 : Date.now();
     const ids = compareIds();
     if (ids.length > 3) { marks[ids[0]].comparar = 0; }
-  } else marks[id][a] = !marks[id][a];
+  } else { marks[id][a] = !marks[id][a]; marks[id]._t = Date.now(); }
   saveMarks(); updateCompareBar();
   document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"] [data-act="${a}"], #ficha [data-act="${a}"]`).forEach(b => b.classList.toggle("on", marks[id][a]));
 }
@@ -858,6 +900,7 @@ $("ficha").addEventListener("input", e => {
   const m = marks[fichaP.id] = marks[fichaP.id] || {};
   if (e.target.matches("[data-nota]")) m.nota = e.target.value;
   else if (e.target.matches("[data-visita]")) m.visita = e.target.value;
+  if (e.target.matches("[data-nota], [data-visita]")) m._t = Date.now();
   else return;
   saveMarks();
 });
@@ -919,7 +962,7 @@ $("btn-filtros").addEventListener("click", () => sheet("filtros", true));
 const routeLayer = L.layerGroup().addTo(map);
 let locais = JSON.parse(localStorage.getItem("tilo-locais") || "[]");
 let modo = localStorage.getItem("tilo-modo") || "normal";
-const saveLocais = () => localStorage.setItem("tilo-locais", JSON.stringify(locais));
+const saveLocais = () => { locaisT = Date.now(); localStorage.setItem("tilo-locais-t", String(locaisT)); localStorage.setItem("tilo-locais", JSON.stringify(locais)); scheduleSync(); };
 const CAR_PEAK = {normal: 1.0, manha: 1.6, tarde: 1.5};   // trânsito típico de Lisboa (estimativa)
 const METRO_WAIT = {normal: 5, manha: 3, tarde: 3};       // espera média em minutos
 const hav = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -1052,6 +1095,65 @@ map.getContainer().insertAdjacentHTML("beforeend", `<div id="legend" class="map-
 $("btn-cores").addEventListener("click", () => { cores = cores === "estado" ? "pontos" : "estado"; localStorage.setItem("tilo-cores", cores); legend(); drawMap(lastXs); });
 $("route-back").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); if (routeFrom) openFicha(routeFrom); });
 $("route-clear").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); });
+// ---------- partilha entre telemóveis ----------
+const SYNC_KEYS = ["favorito", "visitado", "descartado", "nota", "visita"];
+let shareCode = localStorage.getItem("tilo-partilha") || "";
+let locaisT = +(localStorage.getItem("tilo-locais-t") || 0);
+let syncTimer = null, syncing = false;
+function scheduleSync() { if (!shareCode) return; clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); }
+async function sync() {
+  if (!shareCode || syncing || location.protocol === "file:") return;
+  syncing = true;
+  try {
+    const mine = {};
+    Object.entries(marks).forEach(([id, m]) => { if (m._t) { const v = {_t: m._t}; SYNC_KEYS.forEach(k => { if (m[k] !== undefined) v[k] = m[k]; }); mine[id] = v; } });
+    const r = await fetch("api/partilha/" + shareCode, {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({marks: mine, locais: {list: locais, _t: locaisT}})}).then(r => r.ok ? r.json() : null);
+    if (!r) return;
+    let changed = false;
+    Object.entries(r.marks || {}).forEach(([id, rm]) => {
+      const lm = marks[id] = marks[id] || {};
+      if ((rm._t || 0) > (lm._t || 0)) { SYNC_KEYS.forEach(k => { lm[k] = rm[k] ?? (k === "nota" || k === "visita" ? "" : false); }); lm._t = rm._t; changed = true; }
+    });
+    if (r.locais && (r.locais._t || 0) > locaisT) { locais = r.locais.list; locaisT = r.locais._t; changed = true;
+      localStorage.setItem("tilo-locais", JSON.stringify(locais)); localStorage.setItem("tilo-locais-t", String(locaisT)); drawLocaisMap(); }
+    if (changed) { localStorage.setItem("casas-marks", JSON.stringify(marks)); if (!fichaP) render(); updateCompareBar(); }
+    $("share-status").textContent = "Sincronizado às " + new Date().toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"});
+  } catch (_) {
+    $("share-status").textContent = "Sem ligação. Tenta mais tarde.";
+  } finally { syncing = false; }
+}
+function drawShare() {
+  const link = location.origin + location.pathname + "#p=" + shareCode;
+  $("share-body").innerHTML = shareCode
+    ? `<p class="sub">Estás a partilhar favoritas, notas, visitas, descartadas e os teus locais. Envia esta ligação à outra pessoa e pede-lhe para a abrir na app.</p>
+       <input class="text" readonly value="${esc(link)}" id="share-link">
+       <div class="row2"><button class="primary" style="margin:0;height:44px" id="share-copy">Copiar ligação</button><button class="secondary" id="share-stop">Deixar de partilhar</button></div>
+       <p class="small" id="share-status"></p>`
+    : `<p class="sub">Liga dois telemóveis: o que um marcar (favoritas, notas, visitas, descartadas e locais) aparece no outro.</p>
+       <button class="primary" id="share-new">Começar a partilhar</button>
+       <p class="small" style="margin-top:20px">Já tens uma ligação ou um código da outra pessoa? Abre a ligação ou escreve o código:</p>
+       <input class="text" id="share-in" placeholder="Código" autocapitalize="off">
+       <button class="secondary" style="width:100%" id="share-join">Juntar</button><p class="small" id="share-status"></p>`;
+}
+function setShare(code) {
+  shareCode = code; localStorage.setItem("tilo-partilha", code);
+  Object.values(marks).forEach(m => { if (!m._t && SYNC_KEYS.some(k => m[k])) m._t = 1; });   // envia o que já estava marcado
+  if (!locaisT && locais.length) locaisT = 1;
+  drawShare(); sync();
+}
+$("partilha").addEventListener("click", e => {
+  if (e.target.id === "share-new") { const a = new Uint8Array(10); crypto.getRandomValues(a); setShare([...a].map(x => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join("")); }
+  if (e.target.id === "share-join") { const c = ($("share-in").value || "").trim().toLowerCase().replace(/.*#p=/, "").replace(/[^a-z0-9]/g, "");
+    if (c.length >= 8) setShare(c); else $("share-status").textContent = "Código inválido."; }
+  if (e.target.id === "share-copy") { const v = $("share-link").value; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => e.target.textContent = "Copiada", () => { $("share-link").select(); }); }
+  if (e.target.id === "share-stop") { shareCode = ""; localStorage.removeItem("tilo-partilha"); drawShare(); }
+});
+$("btn-partilha").addEventListener("click", () => { sheet("filtros", false); drawShare(); sheet("partilha", true); if (shareCode) sync(); });
+{ const h = location.hash.match(/p=([a-z0-9]{8,32})/); if (h) { history.replaceState(null, "", location.pathname); setShare(h[1]); setTimeout(() => { drawShare(); sheet("partilha", true); }, 300); } }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+setInterval(() => { if (!document.hidden) sync(); }, 60000);
+
 legend();
 drawLocaisMap();
 { const n = novSince(); if (n) $("chip-nov").textContent = `Novidades · ${n}`; }

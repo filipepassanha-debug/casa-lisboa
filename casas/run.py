@@ -103,6 +103,11 @@ def main(argv=None):
             poi.refresh(cfg["pesquisa"]["bbox"])
         except Exception as e:
             print(f"  aviso: pontos de interesse: {e}", file=sys.stderr)
+        try:
+            from . import ine
+            ine.refresh()
+        except Exception as e:
+            print(f"  aviso: INE: {e}", file=sys.stderr)
 
     from datetime import datetime as _dt, timedelta as _td, timezone as _tz
     since = (_dt.now(_tz.utc) - _td(days=45)).replace(microsecond=0).isoformat()

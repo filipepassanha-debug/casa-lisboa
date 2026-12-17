@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import geo, poi, textinfo
+from . import geo, ine, poi, textinfo
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -160,6 +160,7 @@ def score(p: dict, cfg: dict) -> dict:
         p["metro_futuro"] = {"estacao": stp["name"], "minutos": round(geo.walk_minutes(dp, cfg), 1)}
     dm = geo.haversine_m(p["lat"], p["lon"], ref["marques"]["lat"], ref["marques"]["lon"]) / 1000
     p["marques_km"] = round(dm, 2)
+    p["ine"] = ine.lookup(p["parish"], p["rooms"])
     p["perto"] = poi.nearby(p["lat"], p["lon"], cfg) if not p["location_unknown"] else {}
 
     if p["location_unknown"]:

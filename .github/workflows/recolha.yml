@@ -32,7 +32,7 @@ jobs:
         run: |
           git config user.name "recolha-automatica"
           git config user.email "actions@users.noreply.github.com"
-          git add data/casas.sqlite site/ data/poi.json 2>/dev/null || git add data/casas.sqlite site/
+          git add data/casas.sqlite site/ data/poi.json data/ine.json 2>/dev/null || git add data/casas.sqlite site/ data/poi.json 2>/dev/null || git add data/casas.sqlite site/
           git diff --cached --quiet || git commit -m "Recolha $(date -u +%Y-%m-%d)"
           git pull --rebase -X theirs origin main
           git push
