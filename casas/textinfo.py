@@ -159,6 +159,12 @@ def light_noise(text: str, address: str, floor: int | None) -> list[list]:
     return out
 
 
+def needs_works(text: str) -> bool:
+    t = norm(text)
+    return bool(re.search(r"para (?:remodelar|recuperar|renovar|reabilitar)|precisa de (?:obras|remodelacao)|necessita de (?:obras|remodelacao)"
+                          r"|com necessidade de obras|para restauro|devoluto|to (?:renovate|refurbish)|needs? (?:renovation|refurbishment|work)|renovation project", t))
+
+
 def floor(text: str) -> int | None:
     t = norm(text)
     if re.search(r"\br/?c\b|res[- ]do[- ]chao|ground floor", t):

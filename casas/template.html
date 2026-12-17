@@ -143,6 +143,14 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 /* extras da ficha */
 .banner { display:flex; justify-content:space-between; align-items:center; width:100%; margin:0 0 16px; padding:14px 16px; border:0; border-radius:14px; background:var(--ink); color:#fff; font-weight:700; font-size:14px; text-align:left; }
 .banner span { text-decoration:underline; text-underline-offset:3px; }
+.money li > b { white-space:nowrap; }
+.cen { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 4px; }
+.cen button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:14px; padding:10px 12px; color:var(--ink); font:inherit; }
+.cen button b { display:block; font-size:17px; font-weight:800; margin-top:2px; }
+.cen button span { display:block; font-size:12px; color:var(--mute); line-height:1.3; }
+.cen button.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+.cen button.on span { color:rgba(255,255,255,.75); }
+.obra-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:46px; border-radius:23px; border:1px solid var(--ink); background:#fff; color:var(--ink); font:inherit; font-weight:700; font-size:15px; margin-top:8px; }
 .big-n { font-size:26px; font-weight:800; letter-spacing:-.02em; margin-bottom:4px; }
 .big-n span { font-size:14px; font-weight:600; color:var(--mute); margin-left:4px; letter-spacing:0; }
 .money li > span { display:flex; flex-direction:column; }
@@ -374,6 +382,12 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   <p class="small">Taxa por omissão: Euribor a 12 meses de novembro de 2026 (3,31%) mais um spread de 0,85%. Se a compra for a dois e só um tiver direito ao IMT Jovem, a isenção aplica-se só à sua parte. O IMI é estimado. Valores indicativos: confirma com o banco.</p>
   <div class="row2"><button class="secondary" id="fin-repor">Repor valores</button><button class="primary" style="margin:0;height:44px" data-close>Guardar</button></div>
 </div></div>
+<div class="sheet" id="obra"><div class="panel">
+  <div class="grab"></div>
+  <h2>Renovação</h2>
+  <div id="obra-body"></div>
+  <button class="primary" data-close>Fechar</button>
+</div></div>
 <div class="sheet" id="partilha"><div class="panel">
   <div class="grab"></div>
   <h2>Partilhar a dois</h2>
@@ -382,8 +396,8 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
 </div></div>
 <div id="picking"><p>Arrasta o pin até ao local (ou toca no mapa)</p>
   <div class="row2"><button class="secondary" id="pick-cancel">Cancelar</button><button class="primary" style="margin:0;height:44px" id="pick-ok">Guardar local</button></div></div>
-<div id="lb" role="dialog" aria-label="Fotos"><div class="lbh"><span id="lb-n"></span>
-  <button id="lb-x" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="lb-track"></div></div>
+<div id="lb" role="dialog" aria-label="Fotos"><div class="lbh"><button id="lb-x" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <span id="lb-n"></span></div><div id="lb-track"></div></div>
 
 <script>
 {
@@ -491,6 +505,7 @@ function tagsOf(p) {
   if (mk.nota) tags.push(`<span class="tag">Com notas</span>`);
   if (p.suite) tags.push(`<span class="tag">Suite</span>`);
   if (p.outdoor) tags.push(`<span class="tag">${esc(p.outdoor)}</span>`);
+  if (p.precisa_obras) tags.push(`<span class="tag">Precisa de obras</span>`);
   if (p.seller_type === "particular") tags.push(`<span class="tag">Particular</span>`);
   if (p.language === "en") tags.push(`<span class="tag">Anúncio em inglês</span>`);
   if (p.anuncios.length > 1) { const act = p.anuncios.filter(a => a.status !== "retirado" && a.price);
@@ -590,6 +605,85 @@ document.querySelectorAll("#contas input").forEach(el => el.addEventListener("ch
   localStorage.setItem("tilo-fin", JSON.stringify(fin));
 }));
 $("fin-repor").addEventListener("click", () => { fin = {...FIN_DEF}; localStorage.removeItem("tilo-fin"); drawContas(); });
+
+// ---------- renovação: cenários de obra e total da compra ----------
+// Preços de referência para Lisboa em 2026, com IVA, por m² de área útil. Fontes: Habitissimo (remodelação
+// integral de apartamento 750 a 1.200 €/m², média 975) e Zaask (200 a 800 €/m²; cozinha ~5.000 €, casa de banho ~2.300 €).
+const OBRA_CEN = [
+  {k: "leve", nome: "Refrescar", txt: "Pintura, chão novo, pequenas reparações", m2: 200, min: 150, max: 250},
+  {k: "media", nome: "Remodelação média", txt: "Cozinha e casas de banho novas, chão e pintura", m2: 550, min: 450, max: 650},
+  {k: "total", nome: "Remodelação total", txt: "Tudo novo: eletricidade, canalização, janelas, cozinha e WC", m2: 900, min: 750, max: 1100},
+  {k: "premium", nome: "Total, acabamentos altos", txt: "Como a total, com materiais e cozinha de gama alta", m2: 1300, min: 1100, max: 1500},
+];
+const OBRA_DEF = {cen: "media", imprev: 10, financiar: false, m2: {}};
+let obraSt = {...OBRA_DEF, ...JSON.parse(localStorage.getItem("tilo-obra") || "{}")};
+let obraArea = 70;
+const saveObra = () => localStorage.setItem("tilo-obra", JSON.stringify(obraSt));
+const cenM2 = c => obraSt.m2[c.k] || c.m2;
+function obraCusto(c, area) {
+  const base = area * cenM2(c);
+  const projeto = c.k === "total" || c.k === "premium" ? base * .03 : 0;   // arquiteto e licença na Câmara
+  const imprev = (base + projeto) * obraSt.imprev / 100;
+  return {base, projeto, imprev, total: base + projeto + imprev};
+}
+function obraHtml(p) {
+  const r = x => eur(Math.round(x)), row = (k, v, note, strong) => `<li><span>${strong ? `<b>${k}</b>` : k}${note ? `<span class="h">${note}</span>` : ""}</span><b>${v}</b></li>`;
+  const c = OBRA_CEN.find(x => x.k === obraSt.cen) || OBRA_CEN[1], o = obraCusto(c, obraArea);
+  const price = p.price || 0, cc = custos(price);
+  const loan = Math.max(price + (obraSt.financiar ? o.total : 0) - fin.entrada, 0);
+  const i = fin.taxa / 100 / 12, n = fin.prazo * 12;
+  const prest = loan ? (i ? loan * i / (1 - Math.pow(1 + i, -n)) : loan / n) : 0;
+  const seloCredito = loan * .006, impostos = cc.imt + cc.selo;
+  const total = price + o.total + impostos + seloCredito + fin.outros;
+  const bolso = total - loan;
+  const ltv = loan / (price + (obraSt.financiar ? o.total : 0) || 1);
+  return `
+    <p class="sub">${esc(whereLine(p) || "Lisboa")}, ${obraArea} m². Escolhe o tipo de obra.</p>
+    <div class="cen">${OBRA_CEN.map(x => `<button data-cen="${x.k}" class="${x.k === c.k ? "on" : ""}">${x.nome}<b>${r(obraCusto(x, obraArea).total)}</b><span>${x.txt}</span></button>`).join("")}</div>
+    <h3 style="margin-top:16px">A obra: ${r(o.total)}</h3>
+    <ul class="ads money">
+      ${row("Obra", r(o.base), `${obraArea} m² a ${num(cenM2(c))} €/m² (em Lisboa vai de ${num(c.min)} a ${num(c.max)} €/m²)`)}
+      ${o.projeto ? row("Projeto e licença", r(o.projeto), "cerca de 3% da obra") : ""}
+      ${row("Imprevistos", r(o.imprev), `${obraSt.imprev}% de margem; nas casas antigas aparecem sempre`)}
+    </ul>
+    <div class="field"><label for="ob-area">Área a renovar (m²)</label><input type="number" id="ob-area" step="1" inputmode="numeric" value="${obraArea}"></div>
+    <div class="field"><label for="ob-m2">Preço por m² deste tipo de obra (€)</label><input type="number" id="ob-m2" step="25" inputmode="numeric" value="${cenM2(c)}"></div>
+    <div class="field"><label for="ob-imp">Imprevistos (%)</label><input type="number" id="ob-imp" step="5" inputmode="numeric" value="${obraSt.imprev}"></div>
+    <div class="field"><label for="ob-fin">Pedir a obra ao banco junto com a casa</label><input type="checkbox" id="ob-fin" ${obraSt.financiar ? "checked" : ""}></div>
+    <h3 style="margin-top:16px">Custo total: ${r(total)}</h3>
+    <ul class="ads money">
+      ${row("Casa", r(price))}
+      ${row("Obra", r(o.total))}
+      ${row("IMT", r(cc.imt), fin.jovem ? (cc.imt ? "IMT Jovem: isenção parcial" : "isento pelo IMT Jovem") : "")}
+      ${row("Imposto do selo da compra", r(cc.selo), fin.jovem && !cc.selo ? "isento pelo IMT Jovem" : "0,8%")}
+      ${row("Imposto do selo do crédito", r(seloCredito), "0,6% do empréstimo")}
+      ${row("Escritura, registo e banco", r(fin.outros), "estimativa")}
+    </ul>
+    <h3 style="margin-top:16px">Quem paga o quê</h3>
+    <ul class="ads money">
+      ${row("Banco (empréstimo)", r(loan), obraSt.financiar ? "casa e obra" : "só a casa")}
+      ${row("Entrada", r(Math.min(fin.entrada, price)), "do vosso bolso")}
+      ${row("Impostos e escritura", r(impostos + seloCredito + fin.outros), "do vosso bolso")}
+      ${obraSt.financiar ? "" : row("Obra", r(o.total), "do vosso bolso")}
+      ${row("Total do vosso bolso", r(bolso), "", true)}
+      ${row("Prestação ao banco", r(prest) + "/mês", `${num(fin.taxa, 2)}% em ${fin.prazo} anos`)}
+    </ul>
+    ${ltv > .9 ? `<p class="small">O banco costuma emprestar até 90% do valor${obraSt.financiar ? " da casa com obra (avaliação feita pelo banco)" : ""}. Faltariam cerca de ${r(loan - .9 * (price + (obraSt.financiar ? o.total : 0)))} de entrada, ou a garantia pública para jovens.</p>` : ""}
+    <p class="small">Valores indicativos com IVA a 23%. Em zona de reabilitação urbana (grande parte de Lisboa) algumas obras pagam só 6% de IVA. Pede sempre dois ou três orçamentos antes de fazer proposta. Entrada, taxa e prazo vêm das vossas contas.</p>`;
+}
+function drawObra() { if (fichaP) $("obra-body").innerHTML = obraHtml(fichaP); }
+$("obra-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-cen]"); if (!b) return;
+  obraSt.cen = b.dataset.cen; saveObra(); drawObra();
+});
+$("obra-body").addEventListener("change", e => {
+  const c = OBRA_CEN.find(x => x.k === obraSt.cen) || OBRA_CEN[1], v = +e.target.value;
+  if (e.target.id === "ob-area" && v > 0) obraArea = v;
+  if (e.target.id === "ob-m2" && v > 0) obraSt.m2[c.k] = v;
+  if (e.target.id === "ob-imp" && v >= 0) obraSt.imprev = v;
+  if (e.target.id === "ob-fin") obraSt.financiar = e.target.checked;
+  saveObra(); drawObra();
+});
 
 // ---------- histórico de preço ----------
 const fmtDate = d => new Date(d).toLocaleDateString("pt-PT", {day: "numeric", month: "long"});
@@ -814,6 +908,8 @@ function detail(p) {
     <div class="sec"><h3>Preço</h3>${priceHistory(p)}</div>
     <div class="sec"><h3>Margem para negociar</h3>${margemHtml(p)}</div>
     <div class="sec"><h3>Quanto custa</h3><div class="contas">${contasHtml(p)}</div></div>
+    <div class="sec"><h3>Obras</h3>${p.precisa_obras ? `<p class="small" style="margin-top:0">O anúncio diz que a casa precisa de obras.</p>` : `<p class="small" style="margin-top:0">Vê quanto custaria renovar esta casa e o total da compra com a obra.</p>`}
+      <button class="obra-btn" data-obra><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg>Renovação</button></div>
     <div class="sec"><h3>Luz e ruído</h3>${luzHtml(p)}</div>
     ${pertoHtml(p)}
     <div class="sec"><h3>Trajetos</h3><div class="trips"></div></div>
@@ -894,6 +990,7 @@ $("ficha").addEventListener("click", e => {
   const act = e.target.closest("[data-act]");
   if (act) toggleMark(fichaP.id, act.dataset.act);
   if (e.target.closest("[data-open-contas]")) { drawContas(); sheet("contas", true); }
+  if (e.target.closest("[data-obra]")) { obraArea = fichaP.area || 70; drawObra(); sheet("obra", true); }
 });
 $("ficha").addEventListener("input", e => {
   if (!fichaP) return;
