@@ -1150,6 +1150,7 @@ $("partilha").addEventListener("click", e => {
   if (e.target.id === "share-stop") { shareCode = ""; localStorage.removeItem("tilo-partilha"); drawShare(); }
 });
 $("btn-partilha").addEventListener("click", () => { sheet("filtros", false); drawShare(); sheet("partilha", true); if (shareCode) sync(); });
+{ const h = location.hash.match(/casa=([^&]+)/); if (h) { const p = D.imoveis.find(x => x.id === decodeURIComponent(h[1])); history.replaceState(null, "", location.pathname); if (p) setTimeout(() => openFicha(p), 200); } }
 { const h = location.hash.match(/p=([a-z0-9]{8,32})/); if (h) { history.replaceState(null, "", location.pathname); setShare(h[1]); setTimeout(() => { drawShare(); sheet("partilha", true); }, 300); } }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 setInterval(() => { if (!document.hidden) sync(); }, 60000);

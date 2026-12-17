@@ -49,3 +49,9 @@ fontes:
   casasapo: true
   olx: true
   idealista: false   # precisa de credenciais da API oficial (gratuita): IDEALISTA_API_KEY e IDEALISTA_API_SECRET
+
+# Alertas por email: a recolha cria uma issue no GitHub e o GitHub envia-a por email (grátis).
+alertas:
+  ativo: true
+  pontuacao_min: 70          # casas novas com esta pontuação ou mais
+  url_app: https://casa-lisboa.filipepassanha.workers.dev

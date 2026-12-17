@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: recolha
@@ -28,10 +29,13 @@ jobs:
           IDEALISTA_API_KEY: ${{ secrets.IDEALISTA_API_KEY }}
           IDEALISTA_API_SECRET: ${{ secrets.IDEALISTA_API_SECRET }}
         run: python -m casas.run
+      - name: Preparar alerta
+        run: python -m casas.alertas /tmp/alerta.json "${{ github.repository_owner }}" || true
       - name: Guardar base de dados e página
         run: |
           git config user.name "recolha-automatica"
           git config user.email "actions@users.noreply.github.com"
+          git add data/alertas.json 2>/dev/null || true
           git add data/casas.sqlite site/ data/poi.json data/ine.json 2>/dev/null || git add data/casas.sqlite site/ data/poi.json 2>/dev/null || git add data/casas.sqlite site/
           git diff --cached --quiet || git commit -m "Recolha $(date -u +%Y-%m-%d)"
           git pull --rebase -X theirs origin main
@@ -41,3 +45,12 @@ jobs:
           name: pagina
           path: site/index.html
           retention-days: 14
+      - name: Enviar alerta por email (issue no GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f /tmp/alerta.json ]; then
+            n=$(gh api repos/${{ github.repository }}/issues -X POST --input /tmp/alerta.json --jq .number)
+            gh api repos/${{ github.repository }}/issues/$n -X PATCH -f state=closed >/dev/null
+            echo "alerta enviado: issue $n"
+          fi
