@@ -210,6 +210,8 @@ def score(p: dict, cfg: dict) -> dict:
 
     # Preço
     pmax = cfg["pesquisa"]["preco_max"]
+    if p["price"] and p["price"] < 50000:
+        reasons.append("Preço muito baixo: provavelmente é arrendamento, não venda")
     if p["price"] and p["price"] > pmax * (1 + cfg["pesquisa"]["margem_negociacao"]):
         reasons.append("acima do orçamento")
     elif p["price"] and p["price"] > pmax:
