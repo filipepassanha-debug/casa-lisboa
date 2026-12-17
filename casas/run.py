@@ -29,6 +29,7 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
     stats = {"encontrados": len(found), "novos": 0, "precos": 0, "retirados": 0, "detalhes": 0}
     budget = rc["detalhes_por_execucao"]
     seen = set()
+    fails = 0
     for l in found:
         seen.add(l.source_id)
         row = db.get(l.source, l.source_id)
@@ -45,12 +46,19 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
             except Exception as e:  # um anúncio estranho não pode parar a recolha
                 print(f"  aviso: detalhes de {l.url}: {e}", file=sys.stderr)
                 full = l
+                fails += 1
+                if fails >= 3 or "429" in str(e):   # o site está a travar-nos: fica para a próxima recolha
+                    print(f"  {name}: site a limitar pedidos, paro de abrir fichas nesta recolha", file=sys.stderr)
+                    budget = 0
+            else:
+                fails = 0
+                if full is not None:
+                    full.details_v = getattr(mod, "DETAILS_VERSION", 0)
             if full is None:
                 if row is not None:
                     db.set_removed(l.source, l.source_id, ts)
                 continue
             l = full
-            l.details_v = getattr(mod, "DETAILS_VERSION", 0)
             stats["detalhes"] += 1
         change = db.upsert(l, ts)
         stats["novos"] += change == "novo"
