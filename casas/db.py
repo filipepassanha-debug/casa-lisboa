@@ -93,6 +93,8 @@ class DB:
                              "VALUES (?,?,?,?,?,?,?)", (l.source, l.source_id, l.url, data, l.price, ts, ts))
             self._price(l, ts)
             return "novo"
+        if row["last_seen"] == ts:   # já gravado nesta recolha: uma segunda linha não pode criar mudanças de preço
+            return "igual"
         change = "igual"
         if row["status"] != "ativo":
             change = "reativado"

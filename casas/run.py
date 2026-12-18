@@ -30,8 +30,13 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
     budget = rc["detalhes_por_execucao"]
     seen = set()
     fails = 0
+    dups, seen_urls = 0, set()
     for l in found:
+        if l.source_id in seen or (l.url and l.url in seen_urls):   # o mesmo anúncio duas vezes: fica o primeiro
+            dups += 1
+            continue
         seen.add(l.source_id)
+        seen_urls.add(l.url)
         row = db.get(l.source, l.source_id)
         if row is not None:
             old = Listing(**json.loads(row["data"]))
@@ -63,6 +68,8 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
         change = db.upsert(l, ts)
         stats["novos"] += change == "novo"
         stats["precos"] += change == "preco"
+    if dups:
+        print(f"  {name}: {dups} anúncios repetidos ignorados", file=sys.stderr)
     if not getattr(mod, "PARTIAL", False) and not getattr(mod, "LAST_INCOMPLETE", False) and found:
         stats["retirados"] = db.mark_missing(name, seen, ts, rc["faltas_para_retirado"])
     db.commit()

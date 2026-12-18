@@ -760,7 +760,7 @@ function evText(e) {
   const [ts, src, kind, d] = e, site = SRC[src] || src;
   if (kind === "novo") return [`Nova casa no ${site}`, ""];
   if (kind === "preco") { const [a, b] = d, diff = b - a;
-    return [diff < 0 ? `Baixou ${eur(-diff)} (${Math.round(-100 * diff / a)}%)` : `Subiu ${eur(diff)}`, `De ${eur(a)} para ${eur(b)} no ${site}`]; }
+    return [diff < 0 ? `Baixou ${eur(-diff)} (${Math.round(-100 * diff / a)}%)` : `Subiu ${eur(diff)}`, `De ${eur(a)} para ${eur(b)} no ${site}${e[4] > 1 ? `, em ${e[4]} mudanças no mesmo dia` : ""}`]; }
   if (kind === "fotos") return [d === 1 ? "1 foto nova" : `${d} fotos novas`, site];
   if (kind === "plantas") return [d > 1 ? `${d} plantas adicionadas` : "Planta adicionada", site];
   if (kind === "retirado") return [`Retirada do ${site}`, ""];
@@ -772,8 +772,19 @@ function evText(e) {
   }
   return [kind, ""];
 }
+// Várias mudanças de preço da mesma casa no mesmo dia aparecem como uma só: do primeiro preço ao último.
+function juntarPrecos(evs) {
+  const out = [], byKey = {};
+  [...evs].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(e => {
+    if (e[2] !== "preco") { out.push(e); return; }
+    const k = e[1] + "|" + e[0].slice(0, 10), prev = byKey[k];
+    if (prev) { prev[0] = e[0]; prev[3] = [prev[3][0], e[3][1]]; prev[4] = (prev[4] || 1) + 1; return; }
+    const ne = [e[0], e[1], e[2], [...e[3]]]; byKey[k] = ne; out.push(ne);
+  });
+  return out.filter(e => e[2] !== "preco" || e[3][0] !== e[3][1]);
+}
 const feedEvents = () => D.imoveis.filter(p => !p.rejeitado || (marks[p.id] || {}).favorito)
-  .flatMap(p => (p.novidades || []).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
+  .flatMap(p => juntarPrecos(p.novidades || []).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
 const novSince = () => feedEvents().filter(x => +new Date(x.e[0]) > LAST_VISIT).length;
 function feedHtml() {
   const xs = feedEvents().slice(0, 300);

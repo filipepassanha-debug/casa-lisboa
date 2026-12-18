@@ -33,6 +33,18 @@ def _tipologia(title: str, rooms_num) -> int | None:
         return None
 
 
+FAKE_ID_MIN = 9_000_000_000
+
+
+def is_real_ad(it: dict) -> bool:
+    """O Imovirtual mistura nos resultados frações de empreendimentos com números a partir de 9000000000.
+    Repetem-se na mesma página com preços diferentes e apontam para outro anúncio, que já recolhemos."""
+    try:
+        return int(it["id"]) < FAKE_ID_MIN
+    except (TypeError, ValueError, KeyError):
+        return False
+
+
 def search(fetcher, cfg) -> list[Listing]:
     s = cfg["pesquisa"]
     max_price = int(s["preco_max"] * (1 + s["margem_negociacao"]))
@@ -44,7 +56,7 @@ def search(fetcher, cfg) -> list[Listing]:
         r.raise_for_status()
         data = _next_data(r.text)["props"]["pageProps"]["data"]["searchAds"]
         for it in data["items"]:
-            if it.get("hidePrice") or not it.get("totalPrice"):
+            if it.get("hidePrice") or not it.get("totalPrice") or not is_real_ad(it):
                 continue
             locs = (it.get("location") or {}).get("reverseGeocoding", {}).get("locations", [])
             parish = next((l["name"] for l in locs if l["locationLevel"] == "parish"), "")
