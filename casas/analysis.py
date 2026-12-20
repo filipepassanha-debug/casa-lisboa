@@ -238,14 +238,24 @@ def score(p: dict, cfg: dict) -> dict:
         warnings.append("Só 1 casa de banho" + (" (anúncio fala em espaço para 2.ª)" if p["space_for_bathroom"] else ""))
     else:
         parts["casas_de_banho"] = 0.6 if p["suite"] else 0.4
-    if lift:
+    # elevador: no rés-do-chão não interessa; quanto mais alto, mais conta
+    penal = 0
+    if lift or (fl is not None and fl <= 0):
         parts["elevador_andar"] = 1.0
-    elif fl is not None and fl <= 1:
-        parts["elevador_andar"] = 0.7 if fl == 1 else 0.6
-    elif fl == 2 and lift is False:
-        parts["elevador_andar"] = 0.2
-    else:
+    elif fl is None:
         parts["elevador_andar"] = 0.5
+    elif lift is False:
+        parts["elevador_andar"] = {1: 0.6, 2: 0.1}.get(fl, 0.0)
+        pen = cfg.get("penalizacao_sem_elevador") or {}
+        penal = pen.get(fl) or pen.get(str(fl)) or (max(pen.values()) if pen and fl > 2 else 0)
+    else:   # andar conhecido, elevador desconhecido
+        parts["elevador_andar"] = max(0.3, 1 - 0.15 * fl)
+        penal = min(2 * fl, 8) if fl >= 2 else 0
+    if penal and lift is False:
+        msg = f"Sem elevador no {fl}.º andar: menos {penal} pontos"
+        warnings[:] = [msg + " (só se for mesmo excecional)" if w.startswith("2.º andar sem elevador") else w for w in warnings]
+        if msg not in " ".join(warnings) and fl < 3:
+            warnings.append(msg)
     ppm2 = p["price"] / p["area"] if p["price"] and p["area"] else None
     p["preco_m2"] = round(ppm2) if ppm2 else None
     med = p.pop("_median", None)
@@ -275,7 +285,8 @@ def score(p: dict, cfg: dict) -> dict:
     total = sum(w[k] * parts[k] for k in w)
     if p["rooms"] and p["rooms"] >= 3:
         total += 3
-    p["score"] = round(min(100, total), 1)
+    total -= penal
+    p["score"] = round(max(0, min(100, total)), 1)
     p["score_parts"] = {k: round(w[k] * v, 1) for k, v in parts.items()}
     p["rejeitado"] = bool(reasons)
     p["motivos_rejeicao"] = reasons

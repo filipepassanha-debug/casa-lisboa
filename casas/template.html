@@ -58,6 +58,13 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 .card .hit { display:block; width:100%; text-align:left; border:0; padding:0; background:none; }
 .ph { position:relative; aspect-ratio:16/10; border-radius:var(--r); overflow:hidden; background:var(--soft); }
 .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+.cgal { display:flex; height:100%; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; cursor:pointer; }
+.cgal::-webkit-scrollbar { display:none; }
+.cgal img { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; }
+.ph .cnt { position:absolute; right:12px; bottom:10px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:10px; pointer-events:none; }
+.chg { display:flex; align-items:baseline; gap:8px; margin:0 0 8px; font-size:14px; }
+.chg b { font-weight:800; }
+.chg span { color:var(--mute); font-size:13px; }
 .score { position:absolute; left:12px; top:12px; background:#fff; color:var(--ink); font-weight:800; font-size:14px; padding:5px 10px; border-radius:12px;
          box-shadow:0 1px 6px rgba(0,0,0,.15); }
 .score.hi { background:var(--ink); color:#fff; }
@@ -477,7 +484,7 @@ function filtered() {
 }
 
 const LABEL = {metro: "Metro", marques: "Marquês", casas_de_banho: "Casas de banho", elevador_andar: "Elevador e andar", preco_m2: "Preço/m²", oportunidade: "Oportunidade"};
-const MAX = {metro: 22, marques: 18, casas_de_banho: 18, elevador_andar: 10, preco_m2: 17, oportunidade: 15};
+const MAX = {metro: 22, marques: 22, casas_de_banho: 14, elevador_andar: 6, preco_m2: 24, oportunidade: 12};
 const heart = '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg>';
 
 const yesNo = v => v === true ? "Sim" : v === false ? "Não" : null;
@@ -532,7 +539,8 @@ const pubLine = p => {
 function card(p) {
   const m = marks[p.id] || {};
   return `<article class="card" data-id="${esc(p.id)}">
-    <div class="ph"><button class="hit" data-open style="height:100%" aria-label="Abrir ficha">${p.photos[0] ? `<img loading="lazy" src="${esc(p.photos[0])}" alt="">` : ""}</button>
+    <div class="ph"><div class="cgal" data-open role="button" aria-label="Abrir ficha">${p.photos.slice(0, 12).map((u, i) => `<img ${i ? 'loading="lazy"' : ""} src="${esc(u)}" alt="">`).join("")}</div>
+      ${p.photos.length > 1 ? `<span class="cnt">1/${Math.min(p.photos.length, 12)}</span>` : ""}
       <span class="score ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)}</span>
       <button class="fav ${m.favorito ? "on" : ""}" data-act="favorito" aria-label="Favorita">${heart}</button></div>
     <button class="hit body" data-open>
@@ -787,17 +795,18 @@ const feedEvents = () => D.imoveis.filter(p => !p.rejeitado || (marks[p.id] || {
   .flatMap(p => juntarPrecos(p.novidades || []).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
 const novSince = () => feedEvents().filter(x => +new Date(x.e[0]) > LAST_VISIT).length;
 function feedHtml() {
-  const xs = feedEvents().slice(0, 300);
+  const xs = feedEvents();
   if (!xs.length) return `<div class="empty">Ainda sem novidades. A cada recolha aparecem aqui as casas novas, as mudanças de preço, as fotos e os dados novos.</div>`;
+  const byHouse = new Map();
+  xs.forEach(({p, e}) => { if (!byHouse.has(p.id)) byHouse.set(p.id, {p, evs: []}); byHouse.get(p.id).evs.push(e); });
   let day = "", out = "";
-  xs.forEach(({p, e}) => {
-    const d = new Date(e[0]).toLocaleDateString("pt-PT", {weekday: "long", day: "numeric", month: "long"});
+  [...byHouse.values()].slice(0, 120).forEach(({p, evs}) => {
+    const d = new Date(evs[0][0]).toLocaleDateString("pt-PT", {weekday: "long", day: "numeric", month: "long"});
     if (d !== day) { day = d; out += `<h3 class="fday">${esc(d)}</h3>`; }
-    const [t, sub] = evText(e), fresh = LAST_VISIT && +new Date(e[0]) > LAST_VISIT, fav = (marks[p.id] || {}).favorito;
-    out += `<button class="fitem" data-feed="${esc(p.id)}">
-      <span class="fth">${p.photos[0] ? `<img loading="lazy" src="${esc(p.photos[0])}" alt="">` : ""}</span>
-      <span class="ftx"><b>${fresh ? '<i class="fnew"></i>' : ""}${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}
-        <span>${eur(p.price)} · ${p.rooms != null ? "T" + p.rooms + " · " : ""}${esc(whereLine(p) || "Lisboa")}${fav ? " · Favorita" : ""}</span></span></button>`;
+    const fresh = LAST_VISIT && +new Date(evs[0][0]) > LAST_VISIT;
+    const lines = evs.slice(0, 2).map(e => { const [t, sub] = evText(e); return `<div class="chg">${fresh ? '<i class="fnew"></i>' : ""}<b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>`; }).join("");
+    const more = evs.length > 2 ? `<div class="chg"><span>e mais ${evs.length - 2} ${evs.length - 2 === 1 ? "alteração" : "alterações"}</span></div>` : "";
+    out += lines + more + card(p);
   });
   return out;
 }
@@ -1044,7 +1053,7 @@ function render() {
   const xs = filtered();
   $("count").textContent = xs.length === 1 ? "1 casa" : `${num(xs.length)} casas`;
   if (vista === "novidades") { $("list").innerHTML = feedHtml(); $("count").textContent = "O que mudou nas casas, das mais recentes para as mais antigas";
-    drawMap([...new Set(feedEvents().slice(0, 300).map(x => x.p))]); return; }
+    drawMap([...new Set(feedEvents().map(x => x.p))].slice(0, 120)); return; }
   $("list").innerHTML = (vista === "aprovados" ? oppBanner() : "") + (xs.length ? xs.slice(0, 200).map(card).join("") : `<div class="empty">Nenhuma casa com estes filtros.</div>`);
   drawMap(xs);
 }
@@ -1073,6 +1082,11 @@ function drawMap(xs) {
   });
 }
 
+$("list").addEventListener("scroll", e => {
+  const g = e.target; if (!g.classList || !g.classList.contains("cgal")) return;
+  const c = g.parentElement.querySelector(".cnt"); if (!c) return;
+  c.textContent = (Math.round(g.scrollLeft / g.clientWidth) + 1) + "/" + g.children.length;
+}, true);
 $("list").addEventListener("click", e => {
   const fd = e.target.closest("[data-feed]");
   if (fd) { openFicha(D.imoveis.find(p => p.id === fd.dataset.feed)); return; }
