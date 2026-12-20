@@ -314,6 +314,21 @@ def score(p: dict, cfg: dict) -> dict:
     if p["rooms"] and p["rooms"] >= 3:
         total += 3
     total -= penal
+    # andar: caves e r/c perdem pontos; andares altos com elevador ganham (mais luz, menos ruído)
+    ap = cfg.get("andar_pontos") or {}
+    p["pts_andar"] = 0
+    if fl is not None:
+        if fl < 0:
+            p["pts_andar"] = ap.get("cave", 0)
+        elif fl == 0:
+            p["pts_andar"] = ap.get("rc", 0)
+        elif fl == 1:
+            p["pts_andar"] = ap.get("1", 0)
+        elif lift:
+            p["pts_andar"] = ap.get(str(fl), ap.get("4+", 0)) if fl < 4 else ap.get("4+", 0)
+        total += p["pts_andar"]
+        if p["pts_andar"] < 0:
+            warnings.append(f"{'Cave' if fl < 0 else 'Rés-do-chão'}: menos {-p['pts_andar']} pontos")
     # casa em bruto ou a precisar de obras: tira pontos, menos se o preço/m² já estiver bem abaixo da zona
     est = p.get("estado_obras")
     p["pen_obras"] = 0
