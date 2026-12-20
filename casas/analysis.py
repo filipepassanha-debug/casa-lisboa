@@ -209,8 +209,6 @@ def score(p: dict, cfg: dict) -> dict:
         reasons.append(f"{fl}.º andar sem elevador")
     elif fl is not None and fl == ex["andar_excecao_sem_elevador"] and lift is False:
         warnings.append("2.º andar sem elevador: só se for mesmo excecional")
-    elif fl is not None and fl >= 2 and lift is None:
-        warnings.append("Elevador não indicado: confirmar")
 
     # Preço
     pmax = cfg["pesquisa"]["preco_max"]
@@ -237,22 +235,24 @@ def score(p: dict, cfg: dict) -> dict:
     elif b == 1:
         parts["casas_de_banho"] = 0.5 if p["space_for_bathroom"] else 0.2
         warnings.append("Só 1 casa de banho" + (" (anúncio fala em espaço para 2.ª)" if p["space_for_bathroom"] else ""))
-    else:
-        parts["casas_de_banho"] = 0.6 if p["suite"] else 0.4
+    else:   # sem informação: conta como o pior caso (1 WC) até o anúncio dizer
+        parts["casas_de_banho"] = 0.6 if p["suite"] else 0.2
     # elevador: no rés-do-chão não interessa; quanto mais alto, mais conta
+    # sem informação conta como o pior caso: elevador desconhecido = sem elevador; andar desconhecido = 2.º sem elevador
     penal = 0
+    pen = cfg.get("penalizacao_sem_elevador") or {}
+    pen_of = lambda f: pen.get(f) or pen.get(str(f)) or (max(pen.values()) if pen and f > 2 else 0)
     if lift or (fl is not None and fl <= 0):
         parts["elevador_andar"] = 1.0
     elif fl is None:
-        parts["elevador_andar"] = 0.5
-    elif lift is False:
+        parts["elevador_andar"] = 0.0
+        penal = pen_of(2)
+    else:
         parts["elevador_andar"] = {1: 0.6, 2: 0.1}.get(fl, 0.0)
-        pen = cfg.get("penalizacao_sem_elevador") or {}
-        penal = pen.get(fl) or pen.get(str(fl)) or (max(pen.values()) if pen and fl > 2 else 0)
-    else:   # andar conhecido, elevador desconhecido
-        parts["elevador_andar"] = max(0.3, 1 - 0.15 * fl)
-        penal = min(2 * fl, 8) if fl >= 2 else 0
-    if penal and lift is False:
+        penal = pen_of(fl)
+    if penal and (lift is not False or fl is None):
+        warnings.append(f"{'Andar' if lift is False else 'Andar e elevador' if fl is None else 'Elevador'} sem informação: conta como sem elevador ({'2.º andar' if fl is None else str(fl) + '.º andar'}), menos {penal} pontos até o anúncio dizer")
+    if penal and lift is False and fl is not None:
         msg = f"Sem elevador no {fl}.º andar: menos {penal} pontos"
         warnings[:] = [msg + " (só se for mesmo excecional)" if w.startswith("2.º andar sem elevador") else w for w in warnings]
         if msg not in " ".join(warnings) and fl < 3:
@@ -261,7 +261,7 @@ def score(p: dict, cfg: dict) -> dict:
     p["preco_m2"] = round(ppm2) if ppm2 else None
     med = p.pop("_median", None)
     p["mediana_zona_m2"] = round(med) if med else None
-    parts["preco_m2"] = _lin(ppm2 / med, 0.75, 1.25) if ppm2 and med else 0.5
+    parts["preco_m2"] = _lin(ppm2 / med, 0.75, 1.25) if ppm2 and med else 0.0   # sem área ou sem referência: pior caso
     opp = 0.0
     if p["seller_type"] == "particular":
         opp += 0.35
