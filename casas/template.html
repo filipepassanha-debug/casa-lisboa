@@ -60,7 +60,7 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 .ph img { width:100%; height:100%; object-fit:cover; display:block; }
 .cgal { display:flex; height:100%; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; cursor:pointer; }
 .cgal::-webkit-scrollbar { display:none; }
-.cgal img { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; }
+.cgal img { background:var(--soft); flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; }
 .ph .cnt { position:absolute; right:12px; bottom:10px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:10px; pointer-events:none; }
 .chg { display:flex; align-items:baseline; gap:8px; margin:0 0 8px; font-size:14px; }
 .chg b { font-weight:800; }
@@ -539,7 +539,7 @@ const pubLine = p => {
 function card(p) {
   const m = marks[p.id] || {};
   return `<article class="card" data-id="${esc(p.id)}">
-    <div class="ph"><div class="cgal" data-open role="button" aria-label="Abrir ficha">${p.photos.slice(0, 12).map((u, i) => `<img ${i ? 'loading="lazy"' : ""} src="${esc(u)}" alt="">`).join("")}</div>
+    <div class="ph"><div class="cgal" data-open role="button" aria-label="Abrir ficha">${p.photos.slice(0, 12).map((u, i) => i ? `<img data-src="${esc(u)}" alt="">` : `<img loading="lazy" src="${esc(u)}" alt="">`).join("")}</div>
       ${p.photos.length > 1 ? `<span class="cnt">1/${Math.min(p.photos.length, 12)}</span>` : ""}
       <span class="score ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)}</span>
       <button class="fav ${m.favorito ? "on" : ""}" data-act="favorito" aria-label="Favorita">${heart}</button></div>
@@ -794,21 +794,21 @@ function juntarPrecos(evs) {
 const feedEvents = () => D.imoveis.filter(p => !p.rejeitado || (marks[p.id] || {}).favorito)
   .flatMap(p => juntarPrecos(p.novidades || []).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
 const novSince = () => feedEvents().filter(x => +new Date(x.e[0]) > LAST_VISIT).length;
-function feedHtml() {
+function feedItems() {
   const xs = feedEvents();
-  if (!xs.length) return `<div class="empty">Ainda sem novidades. A cada recolha aparecem aqui as casas novas, as mudanças de preço, as fotos e os dados novos.</div>`;
+  if (!xs.length) return [];
   const byHouse = new Map();
   xs.forEach(({p, e}) => { if (!byHouse.has(p.id)) byHouse.set(p.id, {p, evs: []}); byHouse.get(p.id).evs.push(e); });
-  let day = "", out = "";
-  [...byHouse.values()].slice(0, 120).forEach(({p, evs}) => {
+  let day = "";
+  return [...byHouse.values()].slice(0, 200).map(({p, evs}) => {
+    let out = "";
     const d = new Date(evs[0][0]).toLocaleDateString("pt-PT", {weekday: "long", day: "numeric", month: "long"});
     if (d !== day) { day = d; out += `<h3 class="fday">${esc(d)}</h3>`; }
     const fresh = LAST_VISIT && +new Date(evs[0][0]) > LAST_VISIT;
     const lines = evs.slice(0, 2).map(e => { const [t, sub] = evText(e); return `<div class="chg">${fresh ? '<i class="fnew"></i>' : ""}<b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>`; }).join("");
     const more = evs.length > 2 ? `<div class="chg"><span>e mais ${evs.length - 2} ${evs.length - 2 === 1 ? "alteração" : "alterações"}</span></div>` : "";
-    out += lines + more + card(p);
+    return out + lines + more + card(p);
   });
-  return out;
 }
 
 function oppBanner() {
@@ -1049,12 +1049,32 @@ $("ficha").addEventListener("input", e => {
   saveMarks();
 });
 
+// A lista desenha 20 casas de cada vez e acrescenta mais quando se chega ao fim
+let pageItems = [], pageN = 0;
+function showPaged(head, items, empty) {
+  pageItems = items; pageN = 0;
+  $("list").innerHTML = head + (items.length ? "" : empty) + `<div id="more" style="height:1px"></div>`;
+  morePage();
+}
+function morePage() {
+  const m = $("more"); if (!m || pageN >= pageItems.length) return;
+  m.insertAdjacentHTML("beforebegin", pageItems.slice(pageN, pageN + 20).map(x => typeof x === "function" ? x() : x).join(""));
+  pageN += 20;
+}
+function nearEnd() {
+  const m = $("more"); if (!m || pageN >= pageItems.length) return;
+  if (m.getBoundingClientRect().top < window.innerHeight + 1200) morePage();
+}
+window.addEventListener("scroll", nearEnd, {passive: true});
+$("list").addEventListener("scroll", nearEnd, {passive: true});
+
 function render() {
   const xs = filtered();
   $("count").textContent = xs.length === 1 ? "1 casa" : `${num(xs.length)} casas`;
-  if (vista === "novidades") { $("list").innerHTML = feedHtml(); $("count").textContent = "O que mudou nas casas, das mais recentes para as mais antigas";
-    drawMap([...new Set(feedEvents().map(x => x.p))].slice(0, 120)); return; }
-  $("list").innerHTML = (vista === "aprovados" ? oppBanner() : "") + (xs.length ? xs.slice(0, 200).map(card).join("") : `<div class="empty">Nenhuma casa com estes filtros.</div>`);
+  if (vista === "novidades") { showPaged("", feedItems(), `<div class="empty">Ainda sem novidades. A cada recolha aparecem aqui as casas novas, as mudanças de preço, as fotos e os dados novos.</div>`);
+    $("count").textContent = "O que mudou nas casas, das mais recentes para as mais antigas";
+    drawMap([...new Set(feedEvents().map(x => x.p))].slice(0, 200)); return; }
+  showPaged(vista === "aprovados" ? oppBanner() : "", xs.map(p => () => card(p)), `<div class="empty">Nenhuma casa com estes filtros.</div>`);
   drawMap(xs);
 }
 let lastXs = [], lastBig = null;
@@ -1082,10 +1102,16 @@ function drawMap(xs) {
   });
 }
 
+// As fotos do cartão só carregam quando se desliza (o iPhone fecha a página se carregar milhares de uma vez)
+function loadNear(g, i) {
+  for (let k = i; k <= i + 1 && k < g.children.length; k++) { const im = g.children[k]; if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } }
+}
+$("list").addEventListener("touchstart", e => { const g = e.target.closest && e.target.closest(".cgal"); if (g) loadNear(g, 1); }, {passive: true, capture: true});
 $("list").addEventListener("scroll", e => {
   const g = e.target; if (!g.classList || !g.classList.contains("cgal")) return;
-  const c = g.parentElement.querySelector(".cnt"); if (!c) return;
-  c.textContent = (Math.round(g.scrollLeft / g.clientWidth) + 1) + "/" + g.children.length;
+  const i = Math.round(g.scrollLeft / g.clientWidth);
+  loadNear(g, i);
+  const c = g.parentElement.querySelector(".cnt"); if (c) c.textContent = (i + 1) + "/" + g.children.length;
 }, true);
 $("list").addEventListener("click", e => {
   const fd = e.target.closest("[data-feed]");
