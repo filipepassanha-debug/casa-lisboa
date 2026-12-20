@@ -167,6 +167,11 @@ BRUTO = re.compile(r"\bem bruto\b|\bem (?:estado de )?ruina|\bgutted\b"
                    r"|requires? (?:a )?(?:full|complete|total) (?:renovation|refurbishment)")
 
 
+BOM_ESTADO = re.compile(r"remodelad|renovad|reabilitad|recuperad|restaurad|como nov|bom estado|excelente estado|otimo estado|optimo estado"
+                        r"|impecavel|a estrear|obra nova|construcao nova|novo empreendimento|chave na mao|pronto a habitar|pronta a habitar"
+                        r"|refurbished|renovated|brand new|move[- ]in ready|newly built")
+
+
 def condition(text: str) -> str | None:
     """'bruto' quando o anúncio fala de casa em bruto ou para obra total; 'obras' quando diz que precisa de obras."""
     t = norm(text)
@@ -175,6 +180,8 @@ def condition(text: str) -> str | None:
         return "bruto"
     if needs_works(t2):
         return "obras"
+    if not BOM_ESTADO.search(t2):
+        return "desconhecido"   # o anúncio não diz em que estado está: conta como pior caso
     return None
 
 

@@ -96,6 +96,10 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 .gal img { height:200px; border-radius:12px; scroll-snap-align:start; flex:none; }
 .acts { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-bottom:20px; }
 .acts button { height:44px; border-radius:12px; border:1px solid var(--line); background:#fff; font-weight:600; font-size:14px; }
+.estados { display:flex; flex-wrap:wrap; gap:6px; }
+.estados button { border:1px solid var(--line); background:#fff; border-radius:12px; padding:7px 10px; font-size:13px; font-weight:600; text-align:left; }
+.estados button span { display:block; font-size:11px; color:var(--mute); font-weight:600; }
+.estados button.on { background:var(--ink); border-color:var(--ink); color:#fff; } .estados button.on span { color:rgba(255,255,255,.75); }
 .acts button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
 .sec { border-top:1px solid var(--line); padding:16px 0; }
 .sec h3 { margin:0 0 10px; font-size:13px; font-weight:700; color:var(--mute); }
@@ -405,6 +409,7 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   <div class="th"><span id="tri-n"></span><button id="tri-x">Terminar</button></div>
   <div id="tri-card"></div>
   <div class="acts3"><button id="tri-no">Descartar</button><button id="tri-skip" class="skip">Depois</button><button id="tri-yes" class="yes">Favorita</button></div>
+  <div id="tri-estado" style="padding:0 16px 10px"></div>
 </div>
 <section id="ficha" aria-label="Ficha da casa">
   <div class="fhead">
@@ -457,7 +462,37 @@ const D = /*__DADOS__*/null;
 const SRC = {imovirtual:"Imovirtual", casasapo:"Casa Sapo", olx:"OLX", idealista:"Idealista"};
 const $ = id => document.getElementById(id);
 const marks = JSON.parse(localStorage.getItem("casas-marks") || "{}");
-const saveMarks = () => { localStorage.setItem("casas-marks", JSON.stringify(marks)); if (typeof scheduleSync === "function") scheduleSync(); };
+// Estado da casa escolhido por vocês ao ver as fotos: substitui a estimativa feita a partir do texto
+const ESTADOS = [
+  {k: "novo", t: "Novo ou remodelado", pts: 4},
+  {k: "bom", t: "Bom estado", pts: 0},
+  {k: "ligeiras", t: "Obras ligeiras", pts: -6},
+  {k: "mau", t: "Mau estado", pts: -12},
+  {k: "ruina", t: "Em bruto ou ruína", pts: -20},
+];
+function estadoBtns(p) {
+  const cur = (marks[p.id] || {}).estado;
+  return `<div class="estados">${ESTADOS.map(e => `<button data-estado="${e.k}" class="${cur === e.k ? "on" : ""}">${e.t}<span>${e.pts > 0 ? "+" + e.pts : e.pts < 0 ? e.pts : "0"} pts</span></button>`).join("")}</div>`;
+}
+function estadoHtml(p) {
+  const cur = ESTADOS.find(e => e.k === (marks[p.id] || {}).estado);
+  const auto = {bruto: "o anúncio fala em obra total ou em bruto", obras: "o anúncio diz que precisa de obras", desconhecido: "o anúncio não diz em que estado está"}[p.estado_obras];
+  return estadoBtns(p) + `<p class="small" style="margin:6px 0 0">${cur ? `Escolheste "${cur.t}". Substitui a estimativa automática${p.pen_obras ? ` (que tirava ${p.pen_obras} pontos)` : ""}. Toca outra vez para tirar.`
+    : `Escolhe pelas fotos ou na visita e a pontuação ajusta-se.${auto ? ` Por agora: ${auto}${p.pen_obras ? `, menos ${p.pen_obras} pontos` : ""}.` : ""}`}</p>`;
+}
+function setEstado(id, k) {
+  const m = marks[id] = marks[id] || {};
+  m.estado = m.estado === k ? "" : k; m._t = Date.now(); saveMarks();
+}
+function aplicarPartidas() {
+  D.imoveis.forEach(p => {
+    if (p._base == null) p._base = p.score;
+    const e = ESTADOS.find(x => x.k === (marks[p.id] || {}).estado);
+    p.score = e ? Math.max(0, Math.min(100, p._base + (p.pen_obras || 0) + e.pts)) : p._base;
+  });
+}
+const saveMarks = () => { localStorage.setItem("casas-marks", JSON.stringify(marks)); aplicarPartidas(); if (typeof scheduleSync === "function") scheduleSync(); };
+aplicarPartidas();
 const num = (n, d = 0) => n.toLocaleString("pt-PT", {maximumFractionDigits: d, minimumFractionDigits: d});
 const eur = n => n == null ? "" : num(n) + " €";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -511,7 +546,7 @@ const QF = [
   {k: "ext", t: "Varanda ou terraço", f: p => !!p.outdoor},
   {k: "t3", t: "T3 ou mais", f: p => (p.rooms || 0) >= 3},
   {k: "p350", t: "Até 350 mil €", f: p => (p.price || 0) <= 350000},
-  {k: "semobras", t: "Sem obras", f: p => !p.estado_obras},
+  {k: "semobras", t: "Sem obras", f: p => { const e = (marks[p.id] || {}).estado; return e ? e === "novo" || e === "bom" : !p.precisa_obras; }},
   {k: "garagem", t: "Garagem", f: p => p.garage === true},
   {k: "part", t: "Particular", f: p => p.seller_type === "particular"},
 ];
@@ -601,7 +636,9 @@ function tagsOf(p) {
   if (mk.nota) tags.push(`<span class="tag">Com notas</span>`);
   if (p.suite) tags.push(`<span class="tag">Suite</span>`);
   if (p.outdoor) tags.push(`<span class="tag">${esc(p.outdoor)}</span>`);
-  if (p.estado_obras === "bruto") tags.push(`<span class="tag dark">Em bruto / obra total</span>`);
+  const est = ESTADOS.find(x => x.k === mk.estado);
+  if (est) tags.push(`<span class="tag${est.pts < 0 ? " dark" : ""}">${est.t}</span>`);
+  else if (p.estado_obras === "bruto") tags.push(`<span class="tag dark">Em bruto / obra total</span>`);
   else if (p.precisa_obras) tags.push(`<span class="tag">Precisa de obras</span>`);
   if (p.seller_type === "particular") tags.push(`<span class="tag">Particular</span>`);
   if (p.language === "en") tags.push(`<span class="tag">Anúncio em inglês</span>`);
@@ -1043,10 +1080,12 @@ function detail(p) {
       <button data-act="visitado" class="${m.visitado ? "on" : ""}">Visitada</button>
       <button data-act="comparar" class="${m.comparar ? "on" : ""}">Comparar</button>
       <button data-act="descartado" class="${m.descartado ? "on" : ""}">Descartar</button>
+
     </div>
     <div class="sec"><h3>As minhas notas</h3>
       <textarea class="text note" data-nota placeholder="O que achaste, dúvidas para o vendedor, contactos">${esc(m.nota || "")}</textarea>
       <div class="field" style="border:0;padding:6px 0 0"><label for="visita-${esc(p.id)}">Data da visita</label><input type="date" class="text" style="width:auto;margin:0" id="visita-${esc(p.id)}" data-visita value="${esc(m.visita || "")}"></div></div>
+    <div class="sec" style="margin-top:0"><h3>Estado da casa</h3>${estadoHtml(p)}</div>
     ${warns ? `<div class="sec"><h3>A confirmar</h3><ul class="warn">${warns}</ul></div>` : ""}
     <div class="sec"><h3>Preço</h3>${priceHistory(p)}</div>
     <div class="sec"><h3>Margem para negociar</h3>${margemHtml(p)}</div>
@@ -1133,6 +1172,9 @@ $("ficha").addEventListener("click", e => {
   const act = e.target.closest("[data-act]");
   if (act) toggleMark(fichaP.id, act.dataset.act);
   if (e.target.closest("[data-open-contas]")) { drawContas(); sheet("contas", true); }
+  const es = e.target.closest("[data-estado]");
+  if (es) { setEstado(fichaP.id, es.dataset.estado); es.closest(".sec").innerHTML = `<h3>Estado da casa</h3>${estadoHtml(fichaP)}`;
+    $("ficha-body").querySelectorAll(".score.inl").forEach(x => { x.textContent = Math.round(fichaP.score) + " pontos"; }); return; }
   if (e.target.closest("[data-obra]")) { obraArea = fichaP.area || 70; drawObra(); sheet("obra", true); }
 });
 $("ficha").addEventListener("input", e => {
@@ -1429,7 +1471,9 @@ function drawTri() {
       ${specGrid(p)}<div class="tags">${tagsOf(p)}</div>
       <button class="lnk" style="margin:14px 0 20px" data-tri-ficha>Abrir a ficha completa</button></div>`;
   const m = marks[p.id] = marks[p.id] || {}; if (!m.visto) { m.visto = Date.now(); saveMarks(); }
+  drawTriEstado();
 }
+function drawTriEstado() { const p = triQ[triI]; $("tri-estado").innerHTML = p ? `<div class="small" style="margin:0 0 6px">Estado, pelas fotos:</div>` + estadoBtns(p) : ""; }
 function triAct(kind) {
   const p = triQ[triI]; if (!p) return;
   if (kind !== "skip" && !(marks[p.id] || {})[kind]) toggleMark(p.id, kind);
@@ -1439,6 +1483,7 @@ function triAct(kind) {
 $("tri-yes").addEventListener("click", () => triAct("favorito"));
 $("tri-no").addEventListener("click", () => triAct("descartado"));
 $("tri-skip").addEventListener("click", () => triAct("skip"));
+$("tri-estado").addEventListener("click", e => { const b = e.target.closest("[data-estado]"); if (b && triQ[triI]) { setEstado(triQ[triI].id, b.dataset.estado); drawTriEstado(); } });
 $("tri-x").addEventListener("click", closeTri);
 $("tri-card").addEventListener("click", e => { if (e.target.closest("[data-tri-ficha]") && triQ[triI]) openFicha(triQ[triI]); });
 $("tri-card").addEventListener("scroll", e => {
@@ -1463,7 +1508,7 @@ $("btn-cores").addEventListener("click", () => { cores = cores === "estado" ? "p
 $("route-back").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); if (routeFrom) openFicha(routeFrom); });
 $("route-clear").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); });
 // ---------- partilha entre telemóveis ----------
-const SYNC_KEYS = ["favorito", "visitado", "descartado", "nota", "visita"];
+const SYNC_KEYS = ["favorito", "visitado", "descartado", "estado", "nota", "visita"];
 let shareCode = localStorage.getItem("tilo-partilha") || "";
 let locaisT = +(localStorage.getItem("tilo-locais-t") || 0);
 let syncTimer = null, syncing = false;
@@ -1484,7 +1529,7 @@ async function sync() {
     });
     if (r.locais && (r.locais._t || 0) > locaisT) { locais = r.locais.list; locaisT = r.locais._t; changed = true;
       localStorage.setItem("tilo-locais", JSON.stringify(locais)); localStorage.setItem("tilo-locais-t", String(locaisT)); drawLocaisMap(); }
-    if (changed) { localStorage.setItem("casas-marks", JSON.stringify(marks)); if (!fichaP) render(); updateCompareBar(); }
+    if (changed) { localStorage.setItem("casas-marks", JSON.stringify(marks)); aplicarPartidas(); if (!fichaP) render(); updateCompareBar(); }
     $("share-status").textContent = "Sincronizado às " + new Date().toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"});
   } catch (_) {
     $("share-status").textContent = "Sem ligação. Tenta mais tarde.";
