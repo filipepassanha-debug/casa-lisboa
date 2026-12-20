@@ -219,8 +219,8 @@ def score(p: dict, cfg: dict) -> dict:
     # Tipologia
     if p["rooms"] is not None and p["rooms"] < cfg["pesquisa"]["quartos_min"]:
         reasons.append(f"T{p['rooms']}")
-    if p["interior_warning"]:
-        warnings.append("Texto sugere quarto interior/sem janela: ver planta")
+    if p["interior_warning"]:   # Filipe 2026-12-20: tira pontos (penalizacao_quarto_interior)
+        warnings.append(f"Texto sugere quarto interior/sem janela: ver planta (menos {cfg.get('penalizacao_quarto_interior', 0)} pontos)")
     if not p["floor_plan"]:
         warnings.append("Sem planta no anúncio")
 
@@ -314,6 +314,8 @@ def score(p: dict, cfg: dict) -> dict:
     if p["rooms"] and p["rooms"] >= 3:
         total += 3
     total -= penal
+    if p["interior_warning"]:
+        total -= cfg.get("penalizacao_quarto_interior", 0)
     # andar: caves e r/c perdem pontos; andares altos com elevador ganham (mais luz, menos ruído)
     ap = cfg.get("andar_pontos") or {}
     p["pts_andar"] = 0
