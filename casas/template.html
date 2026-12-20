@@ -375,7 +375,7 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   <h2>Filtros</h2>
   <p class="sub" id="meta"></p>
   <div class="field"><label for="f-ord">Ordenar por</label>
-    <select id="f-ord"><option value="score">Pontuação</option><option value="preco">Preço</option><option value="m2">Preço/m² face à zona</option><option value="novos">Mais recentes</option><option value="metro">Metro mais perto</option></select></div>
+    <select id="f-ord"><option value="score">Pontuação</option><option value="preco">Preço</option><option value="m2">Preço/m² face à zona</option><option value="novos">Mais recentes</option><option value="metro">Metro mais perto</option><option value="area">Maior área</option></select></div>
   <div class="field"><label for="f-preco">Preço máximo (€)</label><input type="number" id="f-preco" step="10000" inputmode="numeric"></div>
   <div class="field"><label for="f-score">Pontuação mínima</label><input type="number" id="f-score" value="0" min="0" max="100" step="5" inputmode="numeric"></div>
   <div class="field"><label for="f-tip">Tipologia</label><select id="f-tip"><option value="">T2 ou maior</option><option value="3">T3 ou maior</option></select></div>
@@ -542,6 +542,8 @@ const selLayer = L.layerGroup().addTo(map);
 // ---------- filtros rápidos, zonas desenhadas e tempo de viagem ----------
 const QF = [
   {k: "wc2", t: "2 WC", f: p => p.bathrooms >= 2},
+  // 1 WC mas área que deve dar para um 2.º (T2 com 75 m² ou mais, T3 com 90 m² ou mais), ou o anúncio fala nisso
+  {k: "esp2wc", t: "Espaço para 2.º WC", f: p => !(p.bathrooms >= 2) && (p.space_for_bathroom || (p.area || 0) >= ((p.rooms || 2) >= 3 ? 90 : 75))},
   {k: "elev", t: "Elevador ou R/C", f: p => p.lift === true || (p.floor != null && p.floor <= 0)},
   {k: "ext", t: "Varanda ou terraço", f: p => !!p.outdoor},
   {k: "t3", t: "T3 ou mais", f: p => (p.rooms || 0) >= 3},
@@ -598,7 +600,7 @@ function filtered() {
   });
   const key = {score: p => -p.score, preco: p => p.price || 1e12,
                m2: p => p.preco_m2 && p.mediana_zona_m2 ? p.preco_m2 / p.mediana_zona_m2 : 9,
-               novos: p => -new Date(p.first_seen), metro: p => p.metro.minutos ?? 99}[$("f-ord").value];
+               novos: p => -new Date(p.first_seen), metro: p => p.metro.minutos ?? 99, area: p => -(p.area || 0)}[$("f-ord").value];
   return xs.sort((a, b) => key(a) - key(b));
 }
 
