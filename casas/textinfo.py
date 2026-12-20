@@ -159,10 +159,29 @@ def light_noise(text: str, address: str, floor: int | None) -> list[list]:
     return out
 
 
+NEED = r"(?:necessita|precisa|carece|requer)(?: de)?(?: umas?)?"
+BRUTO = re.compile(r"\bem bruto\b|\bem (?:estado de )?ruina|\bgutted\b"
+                   r"|para (?:recuperar|reabilitar|restaurar|remodelar|renovar) (?:totalmente|na totalidade|integralmente|por completo)"
+                   r"|para (?:remodelacao|reabilitacao|renovacao|recuperacao) (?:total|integral|completa)"
+                   rf"|{NEED} (?:obras? )?(?:totais|profundas|de fundo|de remodelacao total|de remodelacao integral|de (?:uma )?(?:remodelacao|reabilitacao|renovacao) (?:total|integral|completa))"
+                   r"|requires? (?:a )?(?:full|complete|total) (?:renovation|refurbishment)")
+
+
+def condition(text: str) -> str | None:
+    """'bruto' quando o anúncio fala de casa em bruto ou para obra total; 'obras' quando diz que precisa de obras."""
+    t = norm(text)
+    t2 = t
+    if BRUTO.search(t2):
+        return "bruto"
+    if needs_works(t2):
+        return "obras"
+    return None
+
+
 def needs_works(text: str) -> bool:
     t = norm(text)
-    return bool(re.search(r"para (?:remodelar|recuperar|renovar|reabilitar)|precisa de (?:obras|remodelacao)|necessita de (?:obras|remodelacao)"
-                          r"|com necessidade de obras|para restauro|devoluto|to (?:renovate|refurbish)|needs? (?:renovation|refurbishment|work)|renovation project", t))
+    return bool(re.search(r"para (?:remodelar|recuperar|renovar|reabilitar|remodelacao|recuperacao|renovacao|reabilitacao)|precisa de (?:obras|remodelacao)|necessita de (?:obras|remodelacao)"
+                          r"|com necessidade de obras|para restauro|to (?:renovate|refurbish)|needs? (?:renovation|refurbishment|work)|renovation project", t))
 
 
 def floor(text: str) -> int | None:

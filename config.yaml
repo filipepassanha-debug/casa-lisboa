@@ -38,6 +38,8 @@ pesos:
   elevador_andar: 6
 # pontos tirados ao total quando não há elevador, por andar (3.º ou mais = rejeitada na mesma)
 penalizacao_sem_elevador: {1: 3, 2: 12, 3: 20}
+# pontos tirados a casas em bruto / a precisar de obras (metade se o €/m² estiver 20% abaixo da zona)
+penalizacao_obras: {bruto: 12, obras: 6}
 
 oportunidade:
   palavras: ["urgente", "venda rápida", "oportunidade", "emigração", "motivo de mudança", "abaixo do valor",

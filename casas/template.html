@@ -217,6 +217,32 @@ textarea.note { height:96px; padding:12px 14px; resize:vertical; line-height:1.4
 #route-bar.show ~ #btn-cores, .map-ui#btn-cores.hide { display:none; }
 #route-bar button { height:44px; border:0; border-radius:22px; background:#fff; font-weight:700; font-size:14px; padding:0 16px; box-shadow:0 1px 6px rgba(0,0,0,.2); display:flex; align-items:center; gap:4px; }
 #route-bar button.main { background:var(--ink); color:#fff; }
+/* filtros rápidos */
+#qf { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-top:8px; padding-bottom:2px; }
+#qf::-webkit-scrollbar { display:none; }
+#qf button { flex:none; height:30px; padding:0 12px; border-radius:15px; border:1px solid var(--line); background:var(--soft); font-size:12px; font-weight:600; color:var(--ink); }
+#qf button.on { background:#fff; border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+/* casas já vistas */
+.card.seen .ph { opacity:.55; }
+.card.seen .price { color:var(--mute); }
+/* zonas desenhadas */
+.zbtn { left:10px; top:10px; height:40px; padding:0 14px; border:0; border-radius:20px; background:#fff; font-weight:700; font-size:13px; box-shadow:0 1px 6px rgba(0,0,0,.2); }
+#btn-zona-x { top:56px; }
+#btn-zona.on { background:var(--ink); color:#fff; }
+#route-bar.show ~ .zbtn, body.drawing #btn-cores, body.drawing #btn-zona-x { display:none; }
+#draw-hint { display:none; left:50%; transform:translateX(-50%); bottom:26px; background:var(--ink); color:#fff; padding:10px 16px; border-radius:20px; font-weight:700; font-size:13px; white-space:nowrap; }
+body.drawing #draw-hint { display:block; }
+/* triagem */
+#tri { display:none; position:fixed; inset:0; z-index:1400; background:#fff; flex-direction:column; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+#tri.show { display:flex; }
+#tri .th { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; font-weight:700; }
+#tri .th button { border:0; background:var(--soft); border-radius:20px; height:40px; padding:0 14px; font-weight:700; }
+#tri-card { flex:1; overflow-y:auto; padding:0 16px; touch-action:pan-y; transition:transform .2s, opacity .2s; }
+#tri-card .ph { aspect-ratio:4/3; }
+#tri .acts3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; padding:12px 16px; }
+#tri .acts3 button { height:54px; border-radius:27px; border:1.5px solid var(--ink); background:#fff; font-weight:800; font-size:15px; }
+#tri .acts3 button.yes { background:var(--ink); color:#fff; }
+#tri .acts3 button.skip { border-color:var(--line); color:var(--mute); }
 .local-pin { transform:translate(-50%, -100%); display:flex; flex-direction:column; align-items:center; }
 .local-pin b { background:var(--ink); color:#fff; font:700 12px/1.3 Manrope, sans-serif; padding:3px 8px; border-radius:10px; white-space:nowrap; }
 .local-pin svg { width:22px; height:22px; fill:var(--ink); stroke:#fff; stroke-width:1.5; margin-top:-2px; }
@@ -322,6 +348,7 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
     <button class="chip" data-v="retirados">Retiradas</button>
     <button class="chip" data-v="descartados">Descartadas</button>
   </div>
+  <div id="qf"></div>
   <div class="count" id="count"></div>
 </header>
 
@@ -346,6 +373,11 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   <div class="field"><label for="f-tip">Tipologia</label><select id="f-tip"><option value="">T2 ou maior</option><option value="3">T3 ou maior</option></select></div>
   <div class="field"><label for="f-wc">Duas ou mais casas de banho</label><input type="checkbox" id="f-wc"></div>
   <div class="field"><label for="f-part">Só particulares</label><input type="checkbox" id="f-part"></div>
+  <h2 style="font-size:16px;margin-top:20px">Tempo de viagem</h2>
+  <div class="field"><label for="f-dest">Até</label><select id="f-dest"><option value="">Sem limite</option></select></div>
+  <div class="field"><label for="f-tmax">Máximo de minutos</label><input type="number" id="f-tmax" value="30" min="5" max="120" step="5" inputmode="numeric"></div>
+  <div class="field"><label for="f-tmodo">Como</label><select id="f-tmodo"><option value="tp">Metro ou a pé</option><option value="car">Carro</option></select></div>
+  <p class="small" style="margin-top:4px">Estimativa feita no telemóvel, para a hora escolhida em Os meus locais. Na ficha de cada casa vês os tempos exatos.</p>
   <div class="field"><label for="f-alt">Mostrar casas sem metro perto mas com comboio ou bons acessos</label><input type="checkbox" id="f-alt" checked></div>
   <button class="secondary" style="width:100%;margin-top:16px" id="btn-partilha">Partilhar favoritas e notas com outra pessoa</button>
   <button class="primary" data-close>Ver resultados</button>
@@ -365,6 +397,11 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
   <p class="small">Carro na hora de ponta e metro são estimativas. Para autocarros e horários exatos, cada trajeto tem um link para o Google Maps.</p>
   <button class="primary" data-close>Concluído</button>
 </div></div>
+<div id="tri" role="dialog" aria-label="Triagem rápida">
+  <div class="th"><span id="tri-n"></span><button id="tri-x">Terminar</button></div>
+  <div id="tri-card"></div>
+  <div class="acts3"><button id="tri-no">Descartar</button><button id="tri-skip" class="skip">Depois</button><button id="tri-yes" class="yes">Favorita</button></div>
+</div>
 <section id="ficha" aria-label="Ficha da casa">
   <div class="fhead">
     <button class="ibtn" id="ficha-back" aria-label="Voltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Voltar</span></button>
@@ -463,6 +500,49 @@ const layer = L.layerGroup().addTo(map);
 const selLayer = L.layerGroup().addTo(map);
 
 // ---------- lista ----------
+// ---------- filtros rápidos, zonas desenhadas e tempo de viagem ----------
+const QF = [
+  {k: "wc2", t: "2 WC", f: p => p.bathrooms >= 2},
+  {k: "elev", t: "Elevador ou R/C", f: p => p.lift === true || (p.floor != null && p.floor <= 0)},
+  {k: "ext", t: "Varanda ou terraço", f: p => !!p.outdoor},
+  {k: "t3", t: "T3 ou mais", f: p => (p.rooms || 0) >= 3},
+  {k: "p350", t: "Até 350 mil €", f: p => (p.price || 0) <= 350000},
+  {k: "semobras", t: "Sem obras", f: p => !p.estado_obras},
+  {k: "garagem", t: "Garagem", f: p => p.garage === true},
+  {k: "part", t: "Particular", f: p => p.seller_type === "particular"},
+];
+let qf = new Set(JSON.parse(localStorage.getItem("tilo-qf") || "[]"));
+function drawQf() { $("qf").innerHTML = QF.map(q => `<button data-q="${q.k}" class="${qf.has(q.k) ? "on" : ""}">${q.t}</button>`).join(""); }
+let zonas = JSON.parse(localStorage.getItem("tilo-zonas") || "[]");
+function inPoly(la, lo, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [ai, oi] = pts[i], [aj, oj] = pts[j];
+    if ((oi > lo) !== (oj > lo) && la < (aj - ai) * (lo - oi) / (oj - oi) + ai) inside = !inside;
+  }
+  return inside;
+}
+const tripCache = new Map();
+function travelMin(p, l, how) {
+  const k = `${p.id}|${l.lat},${l.lon}|${how}|${modo}`;
+  if (tripCache.has(k)) return tripCache.get(k);
+  const [a, b] = ends(p, l);
+  const t = how === "car" ? 3 + hav(a[0], a[1], b[0], b[1]) * 1.35 / 1000 / 22 * 60 * CAR_PEAK[modo] : metroTrip(a[0], a[1], b[0], b[1], modo).t;
+  tripCache.set(k, t); return t;
+}
+function extraPass(p) {
+  for (const q of QF) if (qf.has(q.k) && !q.f(p)) return false;
+  if (zonas.length && !zonas.some(z => inPoly(p.lat, p.lon, z))) return false;
+  const di = $("f-dest").value;
+  if (di !== "" && locais[+di] && travelMin(p, locais[+di], $("f-tmodo").value) > (+$("f-tmax").value || 999)) return false;
+  return true;
+}
+function fillDest() {
+  const v = $("f-dest").value;
+  $("f-dest").innerHTML = `<option value="">Sem limite</option>` + locais.map((l, i) => `<option value="${i}">${esc(l.nome)}</option>`).join("");
+  if (v !== "" && locais[+v]) $("f-dest").value = v;
+}
+
 function filtered() {
   const smin = +$("f-score").value || 0, pmax = +$("f-preco").value || Infinity, tip = +$("f-tip").value || 0;
   const xs = D.imoveis.filter(p => {
@@ -475,7 +555,7 @@ function filtered() {
     if ($("f-wc").checked && !(p.bathrooms >= 2)) return false;
     if ($("f-part").checked && p.seller_type !== "particular") return false;
     if (!$("f-alt").checked && p.acesso_alternativo && (p.metro.minutos ?? 0) > 10) return false;
-    return true;
+    return extraPass(p);
   });
   const key = {score: p => -p.score, preco: p => p.price || 1e12,
                m2: p => p.preco_m2 && p.mediana_zona_m2 ? p.preco_m2 / p.mediana_zona_m2 : 9,
@@ -513,10 +593,12 @@ function tagsOf(p) {
   if (isOpp(p) && !p.price_drops) tags.push(`<span class="tag dark">Oportunidade</span>`);
   const mk = marks[p.id] || {};
   if (mk.visita) tags.push(`<span class="tag">Visita ${fmtDate(mk.visita)}</span>`);
+  else if (mk.visto && !mk.favorito) tags.push(`<span class="tag">Já vista</span>`);
   if (mk.nota) tags.push(`<span class="tag">Com notas</span>`);
   if (p.suite) tags.push(`<span class="tag">Suite</span>`);
   if (p.outdoor) tags.push(`<span class="tag">${esc(p.outdoor)}</span>`);
-  if (p.precisa_obras) tags.push(`<span class="tag">Precisa de obras</span>`);
+  if (p.estado_obras === "bruto") tags.push(`<span class="tag dark">Em bruto / obra total</span>`);
+  else if (p.precisa_obras) tags.push(`<span class="tag">Precisa de obras</span>`);
   if (p.seller_type === "particular") tags.push(`<span class="tag">Particular</span>`);
   if (p.language === "en") tags.push(`<span class="tag">Anúncio em inglês</span>`);
   if (p.anuncios.length > 1) { const act = p.anuncios.filter(a => a.status !== "retirado" && a.price);
@@ -538,7 +620,7 @@ const pubLine = p => {
 
 function card(p) {
   const m = marks[p.id] || {};
-  return `<article class="card" data-id="${esc(p.id)}">
+  return `<article class="card${m.visto && !m.favorito ? " seen" : ""}" data-id="${esc(p.id)}">
     <div class="ph"><div class="cgal" data-open role="button" aria-label="Abrir ficha">${p.photos.slice(0, 12).map((u, i) => i ? `<img data-src="${esc(u)}" alt="">` : `<img loading="lazy" src="${esc(u)}" alt="">`).join("")}</div>
       ${p.photos.length > 1 ? `<span class="cnt">1/${Math.min(p.photos.length, 12)}</span>` : ""}
       <span class="score ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)}</span>
@@ -791,7 +873,7 @@ function juntarPrecos(evs) {
   });
   return out.filter(e => e[2] !== "preco" || e[3][0] !== e[3][1]);
 }
-const feedEvents = () => D.imoveis.filter(p => !p.rejeitado || (marks[p.id] || {}).favorito)
+const feedEvents = () => D.imoveis.filter(p => (!p.rejeitado || (marks[p.id] || {}).favorito) && extraPass(p))
   .flatMap(p => juntarPrecos(p.novidades || []).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
 const novSince = () => feedEvents().filter(x => +new Date(x.e[0]) > LAST_VISIT).length;
 function feedItems() {
@@ -811,6 +893,12 @@ function feedItems() {
   });
 }
 
+const porVer = () => D.imoveis.filter(p => p.status === "ativo" && !p.rejeitado && extraPass(p) && !(marks[p.id] || {}).visto
+  && !(marks[p.id] || {}).descartado && !(marks[p.id] || {}).favorito).sort((a, b) => (b.published_at || b.first_seen) < (a.published_at || a.first_seen) ? -1 : 1);
+function triBanner() {
+  const n = porVer().length;
+  return n ? `<button class="banner" data-tri>${n === 1 ? "1 casa por ver" : n + " casas por ver"}: triagem rápida<span>Começar</span></button>` : "";
+}
 function oppBanner() {
   if (!LAST_VISIT) return "";
   const xs = D.imoveis.filter(p => isOpp(p) && (+new Date(p.first_seen) > LAST_VISIT || lastDropAt(p) > LAST_VISIT));
@@ -1070,11 +1158,11 @@ $("list").addEventListener("scroll", nearEnd, {passive: true});
 
 function render() {
   const xs = filtered();
-  $("count").textContent = xs.length === 1 ? "1 casa" : `${num(xs.length)} casas`;
-  if (vista === "novidades") { showPaged("", feedItems(), `<div class="empty">Ainda sem novidades. A cada recolha aparecem aqui as casas novas, as mudanças de preço, as fotos e os dados novos.</div>`);
+  $("count").textContent = (xs.length === 1 ? "1 casa" : `${num(xs.length)} casas`) + (zonas.length ? (zonas.length === 1 ? " na tua zona" : ` nas tuas ${zonas.length} zonas`) : "");
+  if (vista === "novidades") { showPaged(triBanner(), feedItems(), `<div class="empty">Ainda sem novidades. A cada recolha aparecem aqui as casas novas, as mudanças de preço, as fotos e os dados novos.</div>`);
     $("count").textContent = "O que mudou nas casas, das mais recentes para as mais antigas";
     drawMap([...new Set(feedEvents().map(x => x.p))].slice(0, 200)); return; }
-  showPaged(vista === "aprovados" ? oppBanner() : "", xs.map(p => () => card(p)), `<div class="empty">Nenhuma casa com estes filtros.</div>`);
+  showPaged(vista === "aprovados" ? triBanner() + oppBanner() : "", xs.map(p => () => card(p)), `<div class="empty">Nenhuma casa com estes filtros.</div>`);
   drawMap(xs);
 }
 let lastXs = [], lastBig = null;
@@ -1088,7 +1176,7 @@ function legend() {
   $("btn-cores").classList.toggle("on", cores === "estado");
 }
 function drawMap(xs) {
-  lastXs = xs; lastBig = map.getZoom() >= 15;
+  lastXs = xs; lastBig = wantBig(xs);
   layer.clearLayers();
   xs.forEach(p => {
     const mk = marks[p.id] || {};
@@ -1117,6 +1205,7 @@ $("list").addEventListener("click", e => {
   const fd = e.target.closest("[data-feed]");
   if (fd) { openFicha(D.imoveis.find(p => p.id === fd.dataset.feed)); return; }
   if (e.target.closest("[data-opp]")) { document.querySelector('.chip[data-v="oportunidades"]').click(); return; }
+  if (e.target.closest("[data-tri]")) { openTri(); return; }
   const c = e.target.closest(".card"); if (!c) return;
   const id = c.dataset.id, p = D.imoveis.find(x => x.id === id);
   const act = e.target.closest("[data-act]");
@@ -1131,7 +1220,7 @@ document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", e =
   sheet(s.id, false);
   if (s.id === "contas" && fichaP) { const c = $("ficha-body").querySelector(".contas"); if (c) c.innerHTML = contasHtml(fichaP); }
   else render(); } }));
-$("btn-filtros").addEventListener("click", () => sheet("filtros", true));
+$("btn-filtros").addEventListener("click", () => { fillDest(); sheet("filtros", true); });
 
 // ---------- os meus locais e trajetos ----------
 const routeLayer = L.layerGroup().addTo(map);
@@ -1254,7 +1343,15 @@ $("btn-mapa").addEventListener("click", () => {
 map.on("click", e => { if (picking && pickMarker) pickMarker.setLatLng(e.latlng); });
 $("pick-cancel").addEventListener("click", () => { endPick(); openLocais(); });
 $("pick-ok").addEventListener("click", () => { if (!pickMarker) return; const ll = pickMarker.getLatLng(); endPick(); addLocal(ll.lat, ll.lng, ""); openLocais(); });
-map.on("zoomend", () => { if ((map.getZoom() >= 15) !== lastBig) drawMap(lastXs); });
+// Preço no pin: sempre a partir do zoom 14; no 13 quando há poucas casas à vista
+function wantBig(xs) {
+  const z = map.getZoom();
+  if (z >= 14) return true;
+  if (z < 13) return false;
+  const b = map.getBounds();
+  return xs.filter(p => b.contains([p.lat, p.lon])).length <= 60;
+}
+map.on("moveend", () => { if (wantBig(lastXs) !== lastBig) drawMap(lastXs); });
 
 function tab(mapa) {
   document.body.classList.toggle("ver-mapa", mapa);
@@ -1266,7 +1363,92 @@ $("t-lista").addEventListener("click", () => tab(false));
 $("t-mapa").addEventListener("click", () => tab(true));
 map.getContainer().insertAdjacentHTML("beforeend", `<div id="legend" class="map-ui"></div><button id="btn-cores" class="map-ui"></button>
   <div id="route-bar" class="map-ui"><button class="main" id="route-back"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg>Voltar à casa</button><button id="route-clear">Fechar trajeto</button></div>`);
-["legend", "btn-cores", "route-bar"].forEach(id => L.DomEvent.disableClickPropagation($(id)));
+map.getContainer().insertAdjacentHTML("beforeend", `<button id="btn-zona" class="map-ui zbtn"></button><button id="btn-zona-x" class="map-ui zbtn">Apagar zonas</button>
+  <div id="draw-hint" class="map-ui">Desenha com o dedo à volta da zona</div>`);
+["legend", "btn-cores", "route-bar", "btn-zona", "btn-zona-x"].forEach(id => L.DomEvent.disableClickPropagation($(id)));
+const zoneLayer = L.layerGroup().addTo(map);
+let drawing = false, drawPts = [], drawLine = null;
+function drawZonas() {
+  zoneLayer.clearLayers();
+  zonas.forEach(z => L.polygon(z, {color: "#000", weight: 2, dashArray: "6 6", fillOpacity: .04, interactive: false}).addTo(zoneLayer));
+  $("btn-zona").textContent = drawing ? "Cancelar" : zonas.length ? "Desenhar outra zona" : "Desenhar zona";
+  $("btn-zona").classList.toggle("on", drawing);
+  $("btn-zona-x").style.display = zonas.length && !drawing ? "" : "none";
+}
+function setDrawing(on) {
+  drawing = on; document.body.classList.toggle("drawing", on);
+  const c = map.getContainer(); c.style.touchAction = on ? "none" : "";
+  on ? map.dragging.disable() : map.dragging.enable();
+  if (drawLine) { map.removeLayer(drawLine); drawLine = null; }
+  drawPts = []; drawZonas();
+}
+$("btn-zona").addEventListener("click", () => setDrawing(!drawing));
+$("btn-zona-x").addEventListener("click", () => { zonas = []; localStorage.removeItem("tilo-zonas"); drawZonas(); render(); });
+const mapEl = map.getContainer();
+mapEl.addEventListener("pointerdown", e => {
+  if (!drawing || e.target.closest(".map-ui")) return;
+  e.preventDefault(); mapEl.setPointerCapture(e.pointerId);
+  drawPts = [map.mouseEventToLatLng(e)];
+  drawLine = L.polyline(drawPts, {color: "#000", weight: 3}).addTo(map);
+});
+mapEl.addEventListener("pointermove", e => {
+  if (!drawing || !drawLine) return;
+  drawPts.push(map.mouseEventToLatLng(e)); drawLine.setLatLngs(drawPts);
+});
+mapEl.addEventListener("pointerup", () => {
+  if (!drawing || !drawLine) return;
+  const pts = drawPts.filter((_, i) => i % Math.max(1, Math.ceil(drawPts.length / 80)) === 0).map(x => [+x.lat.toFixed(5), +x.lng.toFixed(5)]);
+  if (pts.length >= 3) { zonas.push(pts); localStorage.setItem("tilo-zonas", JSON.stringify(zonas)); }
+  setDrawing(false); render();
+});
+drawZonas();
+
+// ---------- triagem rápida ----------
+let triQ = [], triI = 0;
+function openTri() { triQ = porVer(); triI = 0; $("tri").classList.add("show"); document.body.style.overflow = "hidden"; drawTri(); }
+function closeTri() { $("tri").classList.remove("show"); document.body.style.overflow = ""; render(); }
+function drawTri() {
+  const p = triQ[triI];
+  if (!p) { $("tri-n").textContent = "Já viste todas"; $("tri-card").innerHTML = `<div class="empty">Não há mais casas por ver. As novas aparecem aqui depois de cada recolha.</div>`; return; }
+  $("tri-n").textContent = `${triI + 1} de ${triQ.length}`;
+  $("tri-card").style.transform = ""; $("tri-card").style.opacity = 1;
+  $("tri-card").innerHTML = `<div class="ph"><div class="cgal">${p.photos.slice(0, 15).map((u, i) => i ? `<img data-src="${esc(u)}" alt="">` : `<img src="${esc(u)}" alt="">`).join("")}</div>
+      ${p.photos.length > 1 ? `<span class="cnt">1/${Math.min(p.photos.length, 15)}</span>` : ""}<span class="score ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)}</span></div>
+    <div class="body"><div class="l1"><span class="price">${eur(p.price)}</span>${p.preco_m2 ? `<span class="m2"><b>${num(p.preco_m2)} €</b>/m²</span>` : ""}</div>
+      <div class="where">${esc(whereLine(p) || "Lisboa")}</div><div class="specs">${esc(metroLine(p))}</div><div class="pub">${esc(pubLine(p))}</div>
+      ${specGrid(p)}<div class="tags">${tagsOf(p)}</div>
+      <button class="lnk" style="margin:14px 0 20px" data-tri-ficha>Abrir a ficha completa</button></div>`;
+  const m = marks[p.id] = marks[p.id] || {}; if (!m.visto) { m.visto = Date.now(); saveMarks(); }
+}
+function triAct(kind) {
+  const p = triQ[triI]; if (!p) return;
+  if (kind !== "skip" && !(marks[p.id] || {})[kind]) toggleMark(p.id, kind);
+  $("tri-card").style.transform = `translateX(${kind === "favorito" ? 120 : kind === "descartado" ? -120 : 0}%)`; $("tri-card").style.opacity = 0;
+  setTimeout(() => { triI++; drawTri(); $("tri-card").scrollTop = 0; }, 180);
+}
+$("tri-yes").addEventListener("click", () => triAct("favorito"));
+$("tri-no").addEventListener("click", () => triAct("descartado"));
+$("tri-skip").addEventListener("click", () => triAct("skip"));
+$("tri-x").addEventListener("click", closeTri);
+$("tri-card").addEventListener("click", e => { if (e.target.closest("[data-tri-ficha]") && triQ[triI]) openFicha(triQ[triI]); });
+$("tri-card").addEventListener("scroll", e => {
+  const g = e.target; if (!g.classList || !g.classList.contains("cgal")) return;
+  const i = Math.round(g.scrollLeft / g.clientWidth); loadNear(g, i);
+  const c = g.parentElement.querySelector(".cnt"); if (c) c.textContent = (i + 1) + "/" + g.children.length;
+}, true);
+$("tri-card").addEventListener("touchstart", e => { const g = e.target.closest && e.target.closest(".cgal"); if (g) loadNear(g, 1); }, {passive: true, capture: true});
+// deslizar a ficha (fora das fotos) para a direita = favorita, para a esquerda = descartar
+let sx = null, sy = null;
+$("tri-card").addEventListener("touchstart", e => { if (e.target.closest(".cgal")) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive: true});
+$("tri-card").addEventListener("touchmove", e => { if (sx === null) return; const dx = e.touches[0].clientX - sx;
+  if (Math.abs(dx) > Math.abs(e.touches[0].clientY - sy)) $("tri-card").style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; }, {passive: true});
+$("tri-card").addEventListener("touchend", e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (dx > 90) triAct("favorito"); else if (dx < -90) triAct("descartado"); else $("tri-card").style.transform = ""; });
+
+// filtros rápidos
+drawQf();
+$("qf").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (!b) return;
+  qf.has(b.dataset.q) ? qf.delete(b.dataset.q) : qf.add(b.dataset.q); localStorage.setItem("tilo-qf", JSON.stringify([...qf])); drawQf(); render(); });
 $("btn-cores").addEventListener("click", () => { cores = cores === "estado" ? "pontos" : "estado"; localStorage.setItem("tilo-cores", cores); legend(); drawMap(lastXs); });
 $("route-back").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); if (routeFrom) openFicha(routeFrom); });
 $("route-clear").addEventListener("click", () => { routeLayer.clearLayers(); $("route-bar").classList.remove("show"); $("btn-cores").classList.remove("hide"); });

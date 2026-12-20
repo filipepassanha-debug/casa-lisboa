@@ -124,7 +124,8 @@ def merge(group: list[dict]) -> dict:
         p["storage"] = textinfo.storage(text)
     p["address_hint"] = "" if p["address"] else textinfo.street_from_text(text)
     p["outdoor"] = textinfo.outdoor(text)
-    p["precisa_obras"] = textinfo.needs_works(text)
+    p["estado_obras"] = textinfo.condition(text)
+    p["precisa_obras"] = bool(p["estado_obras"])
     p["luz_ruido"] = textinfo.light_noise(text, p["address"] or p.get("address_hint", ""), p["floor"])
     p["orientation"] = textinfo.orientation(text)
     p["condo_fee"] = textinfo.condo_fee(text)
@@ -286,6 +287,15 @@ def score(p: dict, cfg: dict) -> dict:
     if p["rooms"] and p["rooms"] >= 3:
         total += 3
     total -= penal
+    # casa em bruto ou a precisar de obras: tira pontos, menos se o preço/m² já estiver bem abaixo da zona
+    est = p.get("estado_obras")
+    if est:
+        pen_o = (cfg.get("penalizacao_obras") or {}).get(est, 0)
+        if ppm2 and med and ppm2 <= 0.8 * med:
+            pen_o = round(pen_o / 2)
+        if pen_o:
+            total -= pen_o
+            warnings.append(("Casa em bruto ou para obra total" if est == "bruto" else "Precisa de obras") + f": menos {pen_o} pontos")
     p["score"] = round(max(0, min(100, total)), 1)
     p["score_parts"] = {k: round(w[k] * v, 1) for k, v in parts.items()}
     p["rejeitado"] = bool(reasons)
