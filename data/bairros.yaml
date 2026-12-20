@@ -1,0 +1,45 @@
+# Nota de bairro (Filipe aprovou a proposta a 2026-12-20). NÃO é um dado oficial: não há dados abertos
+# de criminalidade por bairro em Lisboa. Níveis a partir da reputação e da imprensa; o Filipe pode mudar.
+# nivel: 1.0 muito bom, 0.75 bom, 0.5 médio, 0.125 fraco.
+# Primeiro contam os pontos (bairros dentro de uma freguesia); depois a freguesia.
+pontos:
+  - {nome: "Martim Moniz / Intendente", lat: 38.7190, lon: -9.1356, raio_m: 350, nivel: 0.125}
+  - {nome: "Anjos (Rua do Benformoso)", lat: 38.7222, lon: -9.1352, raio_m: 280, nivel: 0.125}
+  - {nome: "Chelas", lat: 38.7525, lon: -9.1085, raio_m: 700, nivel: 0.125}
+  - {nome: "Bairro Padre Cruz", lat: 38.7625, lon: -9.1975, raio_m: 450, nivel: 0.125}
+  - {nome: "Bairro da Boavista", lat: 38.7405, lon: -9.2085, raio_m: 450, nivel: 0.125}
+  - {nome: "Bairro da Cruz Vermelha", lat: 38.7795, lon: -9.1625, raio_m: 350, nivel: 0.125}
+  - {nome: "Quinta do Cabrinha", lat: 38.7105, lon: -9.1795, raio_m: 250, nivel: 0.125}
+  - {nome: "Casal Ventoso", lat: 38.7175, lon: -9.1720, raio_m: 300, nivel: 0.125}
+  - {nome: "Telheiras", lat: 38.7605, lon: -9.1660, raio_m: 600, nivel: 0.75}
+  - {nome: "Restelo", lat: 38.7035, lon: -9.2120, raio_m: 700, nivel: 1.0}
+freguesias:
+  # muito bom
+  Estrela: 1.0            # Lapa, Madragoa, Santos
+  Campo de Ourique: 1.0
+  Santo António: 1.0      # Príncipe Real, Avenida da Liberdade
+  Misericórdia: 1.0       # Chiado, Bica, Santa Catarina
+  Avenidas Novas: 1.0
+  Alvalade: 1.0
+  Areeiro: 1.0
+  Belém: 1.0
+  Parque das Nações: 1.0
+  # bom
+  São Vicente: 0.75       # Graça
+  Penha de França: 0.75
+  Santa Maria Maior: 0.75 # Alfama, Baixa, Castelo
+  Arroios: 0.75
+  Campolide: 0.75
+  São Domingos de Benfica: 0.75
+  Benfica: 0.75
+  Lumiar: 0.75
+  Alcântara: 0.75
+  Ajuda: 0.75
+  # médio
+  Olivais: 0.5
+  Marvila: 0.5
+  Beato: 0.5
+  Carnide: 0.5
+  Santa Clara: 0.5
+outros: 0.5               # freguesias fora desta lista (ex.: fora de Lisboa)
+desconhecido: 0.125       # sem freguesia nem ponto: pior caso

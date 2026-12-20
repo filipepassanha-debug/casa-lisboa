@@ -602,8 +602,8 @@ function filtered() {
   return xs.sort((a, b) => key(a) - key(b));
 }
 
-const LABEL = {metro: "Metro", marques: "Marquês", casas_de_banho: "Casas de banho", elevador_andar: "Elevador e andar", preco_m2: "Preço/m²", oportunidade: "Oportunidade"};
-const MAX = {metro: 22, marques: 22, casas_de_banho: 14, elevador_andar: 6, preco_m2: 24, oportunidade: 12};
+const LABEL = {bairro: "Bairro", metro: "Metro", marques: "Marquês", casas_de_banho: "Casas de banho", elevador_andar: "Elevador e andar", preco_m2: "Preço/m²", oportunidade: "Oportunidade"};
+const MAX = {preco_m2: 22, marques: 18, metro: 16, bairro: 16, casas_de_banho: 12, oportunidade: 10, elevador_andar: 6};
 const heart = '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg>';
 
 const yesNo = v => v === true ? "Sim" : v === false ? "Não" : null;
@@ -1096,6 +1096,7 @@ function detail(p) {
     ${pertoHtml(p)}
     <div class="sec"><h3>Trajetos</h3><div class="trips"></div></div>
     <div class="sec"><h3>Mais informação</h3><div class="facts">
+      ${fact("Bairro", p.bairro ? p.bairro.nome + (p.bairro.onde ? " (" + p.bairro.onde + ")" : "") : "")}
       ${fact("Preço por m²", p.preco_m2 ? num(p.preco_m2) + " €/m²" : "")}
       ${fact("Média dos anúncios da zona", p.mediana_zona_m2 ? num(p.mediana_zona_m2) + " €/m²" : "")}
       ${fact("Vendas reais (INE)", p.ine ? `${num(p.ine.valor)} €/m² em ${p.ine.onde}` : "")}

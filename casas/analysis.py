@@ -1,6 +1,7 @@
 """Junta anúncios repetidos num só imóvel, aplica exclusões e calcula a pontuação."""
 from __future__ import annotations
 
+import functools
 import json
 import re
 import statistics
@@ -145,6 +146,26 @@ def merge(group: list[dict]) -> dict:
     return p
 
 
+@functools.lru_cache(maxsize=1)
+def _bairros():
+    return yaml.safe_load((DATA / "bairros.yaml").read_text())
+
+
+def bairro(p: dict) -> tuple[float, str]:
+    """Nota do bairro (0 a 1) e de onde vem: primeiro um bairro marcado no mapa, depois a freguesia."""
+    b = _bairros()
+    if not p.get("location_unknown"):
+        for z in b["pontos"]:
+            if geo.haversine_m(p["lat"], p["lon"], z["lat"], z["lon"]) <= z["raio_m"]:
+                return z["nivel"], z["nome"]
+    fr = (p.get("parish") or "").strip()
+    norm = lambda s: textinfo.norm(s)
+    for k, v in b["freguesias"].items():
+        if fr and norm(k) == norm(fr):
+            return v, k
+    return (b["outros"], fr) if fr else (b["desconhecido"], "")
+
+
 def _zones():
     return yaml.safe_load((DATA / "zonas.yaml").read_text())["zonas"]
 
@@ -228,7 +249,13 @@ def score(p: dict, cfg: dict) -> dict:
     parts["metro"] = _lin(metro_min, 3, 15)
     if p.get("comboio"):   # o comboio vale metade do metro
         parts["metro"] = max(parts["metro"], 0.5 * _lin(p["comboio"]["minutos"], 3, 15))
+    elif p.get("acesso_alternativo"):   # zona com bons acessos de elétrico/autocarro: metade do metro
+        parts["metro"] = max(parts["metro"], 0.5)
     parts["marques"] = _lin(dm, 1.0, 6.0)
+    nv, onde = bairro(p)
+    parts["bairro"] = nv
+    p["bairro"] = {"nivel": nv, "onde": onde,
+                   "nome": {1.0: "Muito bom", 0.75: "Bom", 0.5: "Médio"}.get(nv, "Fraco")}
     b = p["bathrooms"]
     if b is not None and b >= 2:
         parts["casas_de_banho"] = 1.0 if p["suite"] else 0.85
