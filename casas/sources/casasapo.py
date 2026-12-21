@@ -41,6 +41,7 @@ def search(fetcher, cfg) -> list[Listing]:
         urls = {m.group(2): BASE + m.group(1) for m in re.finditer(
             r"(/comprar-[^\"?&\s<>]*?-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.html)", h)}
         cards = _cards(h)
+        fotos = _card_photos(h)
         new = 0
         for block in re.findall(r'<script type="application/ld(?:&#x2B;|\+)json">(.*?)</script>', h, re.S):
             try:
@@ -81,10 +82,26 @@ def search(fetcher, cfg) -> list[Listing]:
                 l.area = l.area or c["area"]
                 if len(c["desc"]) > len(l.description):
                     l.description = c["desc"]
+            if len(fotos.get(uid, [])) > len(out[-1].photos):
+                out[-1].photos = fotos[uid]
         if new == 0:
             break
         page += 1
     return out
+
+
+def _card_photos(h: str) -> dict:
+    """Fotos de cada cartão da pesquisa (o carrossel do cartão tem até 5). A ficha completa não abre a partir do GitHub."""
+    per: dict = {}
+    for sl in h.split('class="swiper-slide"')[1:]:
+        u = re.search(r"setLastSearch\('([0-9a-f-]{36})'\)", sl)
+        im = re.search(r'https://media\.casasapo\.pt/Z\d+x\d+/([^"\s]+?\.(?:jpg|jpeg|png))', sl)
+        if u and im:
+            url = "https://media.casasapo.pt/Z720x540/" + im.group(1)
+            lst = per.setdefault(u.group(1), [])
+            if url not in lst:
+                lst.append(url)
+    return per
 
 
 def _cards(h: str) -> dict:
