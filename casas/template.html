@@ -892,9 +892,15 @@ localStorage.setItem("tilo-ultima-visita", String(Date.now()));
 const FLD = {floor: v => "andar " + andar(v), lift: v => v ? "com elevador" : "sem elevador", bathrooms: v => v + " WC", area: v => Math.round(v) + " m²",
              garage: v => v ? "com garagem" : "sem garagem", storage: v => v ? "com arrecadação" : "sem arrecadação", address: v => "morada " + v,
              year: v => "construída em " + v, energy: v => "certificado " + v};
-function evText(e) {
+function evText(e, p) {
   const [ts, src, kind, d] = e, site = SRC[src] || src;
-  if (kind === "novo") return [`Nova casa no ${site}`, ""];
+  if (kind === "novo") {
+    // anúncio que já estava à venda há mais de 30 dias quando a app o viu pela primeira vez
+    const pub = p && p.published_at ? new Date(p.published_at) : null;
+    if (pub && (new Date(ts) - pub) / 864e5 > 30)
+      return [`Anúncio antigo, só agora apanhado no ${site}`, `à venda desde ${pub.toLocaleDateString("pt-PT", {month: "long", year: "numeric"})}`];
+    return [`Nova casa no ${site}`, ""];
+  }
   if (kind === "preco") { const [a, b] = d, diff = b - a;
     return [diff < 0 ? `Baixou ${eur(-diff)} (${Math.round(-100 * diff / a)}%)` : `Subiu ${eur(diff)}`, `De ${eur(a)} para ${eur(b)} no ${site}${e[4] > 1 ? `, em ${e[4]} mudanças no mesmo dia` : ""}`]; }
   if (kind === "fotos") return [d === 1 ? "1 foto nova" : `${d} fotos novas`, site];
@@ -937,7 +943,7 @@ function feedItems() {
     if (feedSort !== "score" && d !== day) { day = d; out += `<h3 class="fday">${esc(d)}</h3>`; }
     const fresh = LAST_VISIT && +new Date(evs[0][0]) > LAST_VISIT;
     const quando = e => { const n = daysAgo(e[0]); return n <= 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`; };
-    const lines = evs.slice(0, 2).map(e => { const [t, sub] = evText(e); return `<div class="chg">${fresh ? '<i class="fnew"></i>' : ""}<b>${esc(t)}</b>${sub || feedSort === "score" ? `<span>${esc([sub, feedSort === "score" ? quando(e) : ""].filter(Boolean).join(", "))}</span>` : ""}</div>`; }).join("");
+    const lines = evs.slice(0, 2).map(e => { const [t, sub] = evText(e, p); return `<div class="chg">${fresh ? '<i class="fnew"></i>' : ""}<b>${esc(t)}</b>${sub || feedSort === "score" ? `<span>${esc([sub, feedSort === "score" ? quando(e) : ""].filter(Boolean).join(", "))}</span>` : ""}</div>`; }).join("");
     const more = evs.length > 2 ? `<div class="chg"><span>e mais ${evs.length - 2} ${evs.length - 2 === 1 ? "alteração" : "alterações"}</span></div>` : "";
     return out + lines + more + card(p);
   });

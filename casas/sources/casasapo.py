@@ -40,6 +40,7 @@ def search(fetcher, cfg) -> list[Listing]:
         h = r.text
         urls = {m.group(2): BASE + m.group(1) for m in re.finditer(
             r"(/comprar-[^\"?&\s<>]*?-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.html)", h)}
+        cards = _cards(h)
         new = 0
         for block in re.findall(r'<script type="application/ld(?:&#x2B;|\+)json">(.*?)</script>', h, re.S):
             try:
@@ -74,9 +75,39 @@ def search(fetcher, cfg) -> list[Listing]:
                 photos=[me["image"]] if me.get("image") else [],
                 published_at=d.get("datePosted", ""),
             ))
+            c = cards.get(uid)
+            if c:   # a ficha do anúncio não abre a partir do GitHub: usar o que o cartão da pesquisa mostra
+                l = out[-1]
+                l.area = l.area or c["area"]
+                if len(c["desc"]) > len(l.description):
+                    l.description = c["desc"]
         if new == 0:
             break
         page += 1
+    return out
+
+
+def _cards(h: str) -> dict:
+    """Área e descrição de cada cartão da página de resultados (o JSON-LD às vezes não as traz)."""
+    out = {}
+    parts = re.split(r'class="property-info"', h)
+    for part in parts[1:]:
+        m = re.search(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", part[:200]) or \
+            re.search(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", part)
+        if not m:
+            continue
+        feat = re.search(r'property-features-text">(.*?)</div>', part, re.S)
+        area = re.search(r"([\d.,]+)\s*m²", htmlmod.unescape(feat.group(1))) if feat else None
+        desc = re.search(r'property-description">(.*?)</div>', part, re.S)
+        a = None
+        if area:
+            v = area.group(1).replace(".", "").replace(",", ".")
+            try:
+                a = float(v)
+            except ValueError:
+                a = None
+        out[m.group(1)] = {"area": a, "desc": textinfo.clean(htmlmod.unescape(
+            re.sub(r"<br\s*/?>", "\n", desc.group(1)))) if desc else ""}
     return out
 
 
