@@ -459,7 +459,7 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
 <script>
 {
 const D = /*__DADOS__*/null;
-const SRC = {imovirtual:"Imovirtual", casasapo:"Casa Sapo", olx:"OLX", idealista:"Idealista"};
+const SRC = {imovirtual:"Imovirtual", casasapo:"Casa Sapo", olx:"OLX", idealista:"Idealista", santander:"Santander Imóveis", millennium:"Millennium Imóveis", leilosoc:"Leilosoc", eleiloes:"e-leilões"};
 const $ = id => document.getElementById(id);
 const marks = JSON.parse(localStorage.getItem("casas-marks") || "{}");
 // Estado da casa escolhido por vocês ao ver as fotos: substitui a estimativa feita a partir do texto
@@ -551,6 +551,7 @@ const QF = [
   {k: "semobras", t: "Sem obras", f: p => { const e = (marks[p.id] || {}).estado; return e ? e === "novo" || e === "bom" : !p.precisa_obras; }},
   {k: "garagem", t: "Garagem", f: p => p.garage === true},
   {k: "part", t: "Particular", f: p => p.seller_type === "particular"},
+  {k: "banco", t: "Banco ou leilão", f: p => !!p.venda},
 ];
 let qf = new Set(JSON.parse(localStorage.getItem("tilo-qf") || "[]"));
 function drawQf() { $("qf").innerHTML = QF.map(q => `<button data-q="${q.k}" class="${qf.has(q.k) ? "on" : ""}">${q.t}</button>`).join(""); }
@@ -632,6 +633,8 @@ function tagsOf(p) {
   if (daysAgo(p.published_at || p.first_seen) <= 7) tags.push(`<span class="tag dark">Nova</span>`);
   if (p.price_drops && p.price_max_seen) tags.push(`<span class="tag dark">Baixou ${Math.round(100 * (p.price_max_seen - p.price) / p.price_max_seen)}%</span>`);
   if (isOpp(p) && !p.price_drops) tags.push(`<span class="tag dark">Oportunidade</span>`);
+  if (p.venda === "leilao") tags.push(`<span class="tag dark">Leilão${p.leilao_fim ? " até " + fmtDate(p.leilao_fim) : ""}</span>`);
+  else if (p.venda === "banco") tags.push(`<span class="tag dark">Banco</span>`);
   const mk = marks[p.id] || {};
   if (mk.visita) tags.push(`<span class="tag">Visita ${fmtDate(mk.visita)}</span>`);
   else if (mk.visto && !mk.favorito) tags.push(`<span class="tag">Já vista</span>`);
@@ -1110,6 +1113,9 @@ function detail(p) {
       ${fact("Certificado energético", (p.energy || "").replace("MINUS", "-").replace("PLUS", "+"))}
       ${fact("À venda há", p.dias_a_venda != null ? p.dias_a_venda + " dias" : "")}
       ${fact("Vendedor", p.seller_type === "particular" ? "Particular" : p.agency || "")}
+      ${fact("Tipo de venda", p.venda === "leilao" ? "Leilão" : p.venda === "banco" ? "Imóvel de banco" : "")}
+      ${fact("Leilão termina", p.leilao_fim ? new Date(p.leilao_fim).toLocaleString("pt-PT", {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"}) : "")}
+      ${fact("Lance de abertura / mínimo", p.leilao_abertura ? num(p.leilao_abertura) + " €" : "")}
       ${fact("Planta", p.floor_plan ? "Tem planta" : "Sem planta")}
     </div></div>
     <div class="sec"><h3>Pontuação ${Math.round(p.score)} em 100</h3><div class="parts">${parts}</div></div>

@@ -37,6 +37,21 @@ const json = (x, s = 200) => new Response(JSON.stringify(x), { status: s, header
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    // e-leilões não responde aos servidores do GitHub: a recolha pede-lhe a lista através daqui.
+    // Só esta pesquisa fixa (imóveis, distrito de Lisboa), para não servir de passagem para outros sites.
+    if (url.pathname === "/api/leiloes") {
+      const first = Math.max(0, Math.min(5000, parseInt(url.searchParams.get("first") || "0", 10) || 0));
+      const tp = JSON.stringify({ first, rows: 50, sortField: "dataFim", sortOrder: 1,
+        filters: { tipo: { value: 1, matchMode: "equals" }, distrito: { value: "Lisboa", matchMode: "equals" } } });
+      try {
+        const r = await fetch("https://www.e-leiloes.pt/api/Eventos/?tableParams=" + encodeURIComponent(tp),
+          { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; Tilo/1.0)" } });
+        return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      } catch (e) {
+        return json({ erro: String(e) }, 502);
+      }
+    }
     if (env.PASSWORD) {
       const auth = request.headers.get("Authorization") || "";
       let ok = false;
@@ -53,7 +68,6 @@ export default {
         });
       }
     }
-    const url = new URL(request.url);
     if (url.pathname.startsWith("/api/") && env.PARTILHA) {
       const stub = env.PARTILHA.get(env.PARTILHA.idFromName("global"));
       if (url.pathname === "/api/favoritas") return json(await stub.favoritas());

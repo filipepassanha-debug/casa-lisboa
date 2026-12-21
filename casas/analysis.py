@@ -105,6 +105,9 @@ def merge(group: list[dict]) -> dict:
         "storage": _first(l.get("storage") for l in act),
         "year": _first(l.get("year") for l in act),
         "energy": _first(l.get("energy") for l in act) or "",
+        "venda": _first(l.get("venda") for l in act) or "",
+        "leilao_fim": _first(l.get("leilao_fim") for l in act) or "",
+        "leilao_abertura": _first(l.get("leilao_abertura") for l in act),
         "status": "ativo" if any(l["status"] == "ativo" for l in group) else "retirado",
         "removed_at": max((l["removed_at"] or "" for l in group), default="") or None,
         "first_seen": min(l["first_seen"] for l in group),
@@ -125,6 +128,8 @@ def merge(group: list[dict]) -> dict:
         p["storage"] = textinfo.storage(text)
     p["address_hint"] = "" if p["address"] else textinfo.street_from_text(text)
     p["outdoor"] = textinfo.outdoor(text)
+    if not p["venda"] and textinfo.bank_owned(p["agency"], text):
+        p["venda"] = "banco"
     p["estado_obras"] = textinfo.condition(text)
     p["precisa_obras"] = p["estado_obras"] in ("bruto", "obras")
     p["luz_ruido"] = textinfo.light_noise(text, p["address"] or p.get("address_hint", ""), p["floor"])
@@ -215,6 +220,11 @@ def score(p: dict, cfg: dict) -> dict:
         reasons.append(f"Anúncio indica {fora} (fora de Lisboa)")
     if not p["location_precise"]:
         warnings.append("Localização aproximada: confirmar morada")
+    if p.get("venda") == "leilao":
+        warnings.append("Leilão: é preciso dinheiro rápido (caução e pagamento em poucos dias), o crédito é mais difícil, "
+                        "a casa pode estar ocupada e as visitas são limitadas. Ler bem o anúncio e falar com o encarregado da venda")
+    elif p.get("venda") == "banco":
+        warnings.append("Imóvel de banco: costuma ser vendido no estado em que está; pedir certidões e confirmar se está livre")
 
     # Tipologia
     if p["rooms"] is not None and p["rooms"] < cfg["pesquisa"]["quartos_min"]:

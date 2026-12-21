@@ -242,3 +242,15 @@ def outside_lisbon(title: str, description: str) -> str | None:
         if re.search(rf"\({p}\)|\b(?:em|no|na|concelho d[eo]a?|freguesia d[eo]a?|\|)\s+{p}\b|,\s*{p}\b", head):
             return place
     return None
+
+
+# Imóveis de bancos anunciados nos portais (pelo próprio banco ou por empresas que gerem casas dos bancos)
+BANCOS = re.compile(r"\b(santander|totta urbe|millennium|bcp|caixa geral|cgd|caixa imobili|novo ?banco|bpi expresso|"
+                    r"montepio|credito agricola|hipoges|whitestar|altamira|servdebt|doval|intrum|imoveis da banca|"
+                    r"vantagem banca)\b")
+TEXTO_BANCO = re.compile(r"(imovel|propriedade|casa|apartamento) (proveniente )?(da banca|do banco|de banco)|venda pelo banco")
+
+
+def bank_owned(agency: str, text: str) -> bool:
+    """True se o anunciante é um banco/gestora de imóveis de bancos ou o texto diz que a casa é do banco."""
+    return bool(BANCOS.search(norm(agency or ""))) or bool(TEXTO_BANCO.search(norm(text or "")))

@@ -63,6 +63,11 @@ fontes:
   casasapo: true
   olx: true
   idealista: false   # precisa de credenciais da API oficial (gratuita): IDEALISTA_API_KEY e IDEALISTA_API_SECRET
+  # Imóveis de bancos e leilões (Filipe, 2026-12-21). CGD, BPI e Novo Banco bloqueiam acessos automáticos.
+  santander: true
+  millennium: true
+  leilosoc: true     # leiloeira (penhoras, insolvências)
+  eleiloes: true     # leilões judiciais; passa pelo servidor da app (/api/leiloes)
 
 # Alertas por email: a recolha cria uma issue no GitHub e o GitHub envia-a por email (grátis).
 alertas:

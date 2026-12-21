@@ -35,6 +35,9 @@ class Listing:
     year: Optional[int] = None            # ano de construção
     energy: str = ""                      # certificado energético
     has_details: bool = False
+    venda: str = ""                      # "banco" (imóvel de banco) | "leilao" | ""
+    leilao_fim: str = ""                 # data/hora em que o leilão termina (ISO)
+    leilao_abertura: Optional[int] = None  # lance de abertura / valor mínimo
     details_v: int = 0                    # versão do leitor de fichas (para reler quando lemos mais campos)             # True se já lemos a ficha completa
 
     def to_dict(self) -> dict:
