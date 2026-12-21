@@ -49,7 +49,8 @@ def main(out: str, owner: str = "") -> None:
                 continue
             if kind == "novo" and p["score"] >= smin:
                 novas.append(p)
-            elif kind == "preco" and d and d[1] < d[0] and (fav or p["score"] >= smin - 10):
+            elif kind == "preco" and d and d[1] < d[0] and (fav or p["score"] >= smin - 10
+                                                             or d[0] > data.get("orcamento", 10**9) >= d[1]):
                 descidas.append((p, d, fav))
     if not novas and not descidas:
         return
@@ -63,7 +64,8 @@ def main(out: str, owner: str = "") -> None:
             if p["id"] in seen:
                 continue
             seen.add(p["id"])
-            body.append(f"- {'**Favorita** · ' if fav else ''}{line(p)} · baixou {eur(a - b)} ({round(100 * (a - b) / a)}%)")
+            entrou = a > data.get("orcamento", 10**9) >= b
+            body.append(f"- {'**Favorita** · ' if fav else ''}{'**Entrou no orçamento** · ' if entrou else ''}{line(p)} · baixou {eur(a - b)} ({round(100 * (a - b) / a)}%)")
     if novas:
         body.append("### Casas novas com nota alta")
         for p in sorted(novas, key=lambda p: -p["score"]):

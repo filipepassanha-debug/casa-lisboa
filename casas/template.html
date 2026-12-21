@@ -902,6 +902,7 @@ function evText(e, p) {
     return [`Nova casa no ${site}`, ""];
   }
   if (kind === "preco") { const [a, b] = d, diff = b - a;
+    if (diff < 0 && a > D.orcamento && b <= D.orcamento) return [`Entrou no teu orçamento: baixou ${eur(-diff)}`, `De ${eur(a)} para ${eur(b)} no ${site}`];
     return [diff < 0 ? `Baixou ${eur(-diff)} (${Math.round(-100 * diff / a)}%)` : `Subiu ${eur(diff)}`, `De ${eur(a)} para ${eur(b)} no ${site}${e[4] > 1 ? `, em ${e[4]} mudanças no mesmo dia` : ""}`]; }
   if (kind === "fotos") return [d === 1 ? "1 foto nova" : `${d} fotos novas`, site];
   if (kind === "plantas") return [d > 1 ? `${d} plantas adicionadas` : "Planta adicionada", site];
@@ -925,8 +926,11 @@ function juntarPrecos(evs) {
   });
   return out.filter(e => e[2] !== "preco" || e[3][0] !== e[3][1]);
 }
-const feedEvents = () => D.imoveis.filter(p => (!p.rejeitado || (marks[p.id] || {}).favorito) && extraPass(p))
-  .flatMap(p => juntarPrecos(p.novidades || []).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
+// Novidades (Filipe 2026-12-21): só casas à venda, e só o que é bom: casas novas, que voltaram ao mercado, ou que baixaram
+const boaNovidade = e => e[2] === "novo" || e[2] === "reativado" || (e[2] === "preco" && e[3] && e[3][1] < e[3][0]);
+const entrouOrc = e => e[2] === "preco" && e[3] && e[3][0] > D.orcamento && e[3][1] <= D.orcamento;
+const feedEvents = () => D.imoveis.filter(p => p.status === "ativo" && (!p.rejeitado || (marks[p.id] || {}).favorito) && extraPass(p))
+  .flatMap(p => juntarPrecos(p.novidades || []).filter(boaNovidade).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
 const novSince = () => feedEvents().filter(x => +new Date(x.e[0]) > LAST_VISIT).length;
 let feedSort = localStorage.getItem("tilo-feed-ordem") || "score";
 const feedSortHtml = () => `<div class="fsort"><button data-fsort="score" class="${feedSort === "score" ? "on" : ""}">Melhor pontuação</button><button data-fsort="data" class="${feedSort !== "score" ? "on" : ""}">Mais recentes</button></div>`;
@@ -936,7 +940,8 @@ function feedItems() {
   const byHouse = new Map();
   xs.forEach(({p, e}) => { if (!byHouse.has(p.id)) byHouse.set(p.id, {p, evs: []}); byHouse.get(p.id).evs.push(e); });
   let day = "", houses = [...byHouse.values()];
-  if (feedSort === "score") houses = houses.filter(h => daysAgo(h.evs[0][0]) <= 7).sort((a, b) => b.p.score - a.p.score);
+  if (feedSort === "score") houses = houses.filter(h => daysAgo(h.evs[0][0]) <= 7)
+    .sort((a, b) => (entrouOrc(b.evs[0]) - entrouOrc(a.evs[0])) || b.p.score - a.p.score);   // as que entraram no orçamento primeiro
   return houses.slice(0, 200).map(({p, evs}) => {
     let out = "";
     const d = new Date(evs[0][0]).toLocaleDateString("pt-PT", {weekday: "long", day: "numeric", month: "long"});
