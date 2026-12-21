@@ -47,7 +47,13 @@ def main(out: str, owner: str = "") -> None:
         for ts, src, kind, d in p.get("novidades", []):
             if ts <= last:
                 continue
-            if kind == "novo" and p["score"] >= smin:
+            antigo = False   # anúncio que já estava à venda há mais de 30 dias: não é casa nova
+            try:
+                pub = datetime.fromisoformat((p.get("published_at") or "")[:19])
+                antigo = (datetime.fromisoformat(ts[:19]) - pub).days > 30
+            except ValueError:
+                pass
+            if kind == "novo" and p["score"] >= smin and not antigo:
                 novas.append(p)
             elif kind == "preco" and d and d[1] < d[0] and (fav or p["score"] >= smin - 10
                                                              or d[0] > data.get("orcamento", 10**9) >= d[1]):
