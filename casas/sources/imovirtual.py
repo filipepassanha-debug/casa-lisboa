@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from ..models import Listing
 from .. import textinfo
 
+DETAILS_PAGE = True   # a pesquisa só traz parte dos dados: a ficha de cada anúncio é relida de vez em quando
 NAME = "imovirtual"
 BASE = "https://www.imovirtual.com"
 FLOORS = {"GROUND": 0, "FIRST": 1, "SECOND": 2, "THIRD": 3, "FOURTH": 4, "FIFTH": 5, "SIXTH": 6,

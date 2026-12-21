@@ -56,7 +56,8 @@ oportunidade:
 recolha:
   pausa_segundos: 1.5        # entre pedidos ao mesmo site
   detalhes_por_execucao: 400 # máximo de fichas de anúncio novas abertas por execução, por site
-  faltas_para_retirado: 2    # execuções seguidas sem ver o anúncio até o marcar como retirado
+  faltas_para_retirado: 2
+  reler_fichas_dias: 7       # reabrir a ficha de cada anúncio a cada N dias (o anunciante pode mudar fotos e dados)    # execuções seguidas sem ver o anúncio até o marcar como retirado
 
 fontes:
   imovirtual: true

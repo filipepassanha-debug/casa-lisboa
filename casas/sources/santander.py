@@ -8,6 +8,7 @@ import re
 from ..models import Listing
 from .. import freguesias, textinfo
 
+DETAILS_PAGE = True   # a pesquisa só traz parte dos dados: a ficha de cada anúncio é relida de vez em quando
 NAME = "santander"
 BASE = "https://imoveis.santander.pt"
 # /imoveis/<página>/<ordem>/.../<distrito>/.../<preço máx>/... (69 = distrito de Lisboa)

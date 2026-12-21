@@ -28,6 +28,14 @@ def _lin(x, good, bad):
 
 # ---------- junção de repetidos ----------
 
+def _floor_of(l: dict):
+    if l.get("floor") is not None:
+        return l["floor"]
+    if "_floor_txt" not in l:
+        l["_floor_txt"] = textinfo.floor((l.get("title") or "") + "\n" + (l.get("description") or ""))
+    return l["_floor_txt"]
+
+
 def _same_property(a: dict, b: dict) -> bool:
     if a["source"] == b["source"]:
         return False
@@ -35,7 +43,8 @@ def _same_property(a: dict, b: dict) -> bool:
         return False
     if a["rooms"] is not None and b["rooms"] is not None and a["rooms"] != b["rooms"]:
         return False
-    if a["floor"] is not None and b["floor"] is not None and a["floor"] != b["floor"]:
+    fa, fb = _floor_of(a), _floor_of(b)   # andar do anúncio ou, se faltar, o que o texto diz
+    if fa is not None and fb is not None and fa != fb:
         return False
     tol = 150 if (a["location_precise"] and b["location_precise"]) else 600
     if geo.haversine_m(a["lat"], a["lon"], b["lat"], b["lon"]) > tol:
@@ -44,7 +53,9 @@ def _same_property(a: dict, b: dict) -> bool:
         return False
     if abs(a["area"] - b["area"]) / max(a["area"], b["area"]) > 0.06:
         return False
-    if a["price"] and b["price"] and abs(a["price"] - b["price"]) / max(a["price"], b["price"]) > 0.12:
+    # com localização aproximada só juntamos preços quase iguais (prédios com várias frações parecidas à venda)
+    maxdiff = 0.12 if (a["location_precise"] and b["location_precise"]) else 0.05
+    if a["price"] and b["price"] and abs(a["price"] - b["price"]) / max(a["price"], b["price"]) > maxdiff:
         return False
     return True
 

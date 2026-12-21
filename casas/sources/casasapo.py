@@ -8,6 +8,7 @@ import re
 from ..models import Listing
 from .. import textinfo
 
+DETAILS_PAGE = True   # a pesquisa só traz parte dos dados: a ficha de cada anúncio é relida de vez em quando
 NAME = "casasapo"
 BASE = "https://casa.sapo.pt"
 MIN_PAUSE = 8.0          # o Casa Sapo responde 429 se formos rápidos

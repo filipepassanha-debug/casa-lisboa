@@ -22,12 +22,21 @@ from .sources import ALL
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def _age_days(a: str, b: str) -> float:
+    from datetime import datetime as _d
+    try:
+        return (_d.fromisoformat(b) - _d.fromisoformat(a)).total_seconds() / 86400
+    except ValueError:
+        return 999.0
+
+
 def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> dict:
     rc = cfg["recolha"]
     f = Fetcher(rc["pausa_segundos"])
     found = mod.search(f, cfg)
     stats = {"encontrados": len(found), "novos": 0, "precos": 0, "retirados": 0, "detalhes": 0}
     budget = rc["detalhes_por_execucao"]
+    releituras = budget // 2   # reler fichas antigas nunca gasta mais de metade: as casas novas vêm primeiro
     seen = set()
     fails = 0
     dups, seen_urls = 0, set()
@@ -40,10 +49,22 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
         row = db.get(l.source, l.source_id)
         if row is not None:
             old = Listing(**json.loads(row["data"]))
-            if old.has_details:
+            # Se a pesquisa só traz dados parciais, ficamos com a ficha já lida (e atualizamos preço e link).
+            # Se a pesquisa traz tudo (OLX, leilões, bancos), usamos sempre os dados novos: o anúncio pode ter mudado.
+            if old.has_details and not l.has_details:
                 old.price, old.url = l.price or old.price, l.url or old.url
                 l = old
-        stale = l.has_details and l.details_v < getattr(mod, "DETAILS_VERSION", 0) and l.source == "imovirtual"
+        old_v = l.has_details and l.details_v < getattr(mod, "DETAILS_VERSION", 0) and l.source == "imovirtual"
+        # reler a ficha de vez em quando, para apanhar fotos, texto e dados que o anunciante mudou
+        dias = rc.get("reler_fichas_dias", 7)
+        velha = bool(row is not None and l.has_details and hasattr(mod, "details") and getattr(mod, "DETAILS_PAGE", False)
+                     and (not l.details_at or (_age_days(l.details_at, ts) > dias)))
+        if velha and not old_v:
+            if releituras <= 0:
+                velha = False
+            else:
+                releituras -= 1
+        stale = old_v or velha
         if (not l.has_details or stale) and fetch_details and budget > 0:
             budget -= 1
             try:
@@ -59,6 +80,7 @@ def collect(db: DB, name: str, mod, cfg: dict, fetch_details: bool, ts: str) -> 
                 fails = 0
                 if full is not None:
                     full.details_v = getattr(mod, "DETAILS_VERSION", 0)
+                    full.details_at = ts
             if full is None:
                 if row is not None:
                     db.set_removed(l.source, l.source_id, ts)
