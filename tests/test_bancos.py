@@ -36,3 +36,14 @@ class Bancos(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Juntar(unittest.TestCase):
+    def test_sem_encadear(self):
+        from casas import analysis
+        def l(src, lat, price):
+            return {"source": src, "lat": lat, "lon": -9.14, "rooms": 2, "floor": None, "area": 64.0,
+                    "price": price, "location_precise": False}
+        # A~B e B~C mas A e C são do mesmo site: não podem ficar os três juntos
+        xs = [l("imovirtual", 38.7200, 350000), l("casasapo", 38.7230, 350000), l("imovirtual", 38.7260, 350000)]
+        self.assertTrue(all(len(g) <= 2 for g in analysis.group(xs)))

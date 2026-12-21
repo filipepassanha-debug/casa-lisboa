@@ -50,22 +50,29 @@ def _same_property(a: dict, b: dict) -> bool:
 
 
 def group(listings: list[dict]) -> list[list[dict]]:
-    parent = list(range(len(listings)))
-
-    def find(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for i in range(len(listings)):
-        for j in range(i + 1, len(listings)):
+    """Junta anúncios da mesma casa. Só junta dois grupos se TODOS os pares entre eles forem a mesma casa
+    (senão anúncios parecidos encadeiam-se e uma "casa" acaba com dezenas de anúncios de casas diferentes).
+    Como _same_property nunca junta o mesmo site, cada grupo tem no máximo um anúncio por site."""
+    n = len(listings)
+    pairs = []
+    for i in range(n):
+        for j in range(i + 1, n):
             if _same_property(listings[i], listings[j]):
-                parent[find(i)] = find(j)
-    groups: dict[int, list] = {}
-    for i, l in enumerate(listings):
-        groups.setdefault(find(i), []).append(l)
-    return list(groups.values())
+                a, b = listings[i], listings[j]
+                pairs.append((geo.haversine_m(a["lat"], a["lon"], b["lat"], b["lon"]), i, j))
+    pairs.sort()   # os pares mais próximos primeiro
+    ok = {(i, j) for _, i, j in pairs}
+    member = list(range(n))
+    clusters = {i: [i] for i in range(n)}
+    for _, i, j in pairs:
+        ci, cj = member[i], member[j]
+        if ci == cj:
+            continue
+        if all((min(x, y), max(x, y)) in ok for x in clusters[ci] for y in clusters[cj]):
+            for x in clusters[cj]:
+                member[x] = ci
+            clusters[ci] += clusters.pop(cj)
+    return [[listings[i] for i in c] for c in clusters.values()]
 
 
 # ---------- fusão e pontuação ----------
