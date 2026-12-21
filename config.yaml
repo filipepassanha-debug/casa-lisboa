@@ -65,9 +65,9 @@ fontes:
   idealista: false   # precisa de credenciais da API oficial (gratuita): IDEALISTA_API_KEY e IDEALISTA_API_SECRET
   # Imóveis de bancos e leilões (Filipe, 2026-12-21). CGD, BPI e Novo Banco bloqueiam acessos automáticos.
   santander: true
-  millennium: true
+  millennium: false  # o site dá erro 500 aos servidores do GitHub (como a Casa Sapo); funciona a partir de outros sítios
   leilosoc: true     # leiloeira (penhoras, insolvências)
-  eleiloes: true     # leilões judiciais; passa pelo servidor da app (/api/leiloes)
+  eleiloes: false    # leilões judiciais: o site não responde nem ao GitHub nem à Cloudflare (erro 522). Só de um computador em Portugal
 
 # Alertas por email: a recolha cria uma issue no GitHub e o GitHub envia-a por email (grátis).
 alertas:
