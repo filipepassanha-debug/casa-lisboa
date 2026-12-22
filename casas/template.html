@@ -541,9 +541,9 @@ const selLayer = L.layerGroup().addTo(map);
 // ---------- lista ----------
 // ---------- filtros rápidos, zonas desenhadas e tempo de viagem ----------
 const QF = [
-  {k: "wc2", t: "2 WC", f: p => p.bathrooms >= 2},
+  {k: "wc2", g: "wc", t: "2 WC", f: p => p.bathrooms >= 2},
   // 1 WC mas área que deve dar para um 2.º (T2 com 75 m² ou mais, T3 com 90 m² ou mais), ou o anúncio fala nisso
-  {k: "esp2wc", t: "Espaço para 2.º WC", f: p => !(p.bathrooms >= 2) && (p.space_for_bathroom || (p.area || 0) >= ((p.rooms || 2) >= 3 ? 90 : 75))},
+  {k: "esp2wc", g: "wc", t: "Espaço para 2.º WC", f: p => !(p.bathrooms >= 2) && (p.space_for_bathroom || (p.area || 0) >= ((p.rooms || 2) >= 3 ? 90 : 75))},
   {k: "elev", t: "Elevador ou R/C", f: p => p.lift === true || (p.floor != null && p.floor <= 0)},
   {k: "ext", t: "Varanda ou terraço", f: p => !!p.outdoor},
   {k: "t3", t: "T3 ou mais", f: p => (p.rooms || 0) >= 3},
@@ -573,7 +573,11 @@ function travelMin(p, l, how) {
   tripCache.set(k, t); return t;
 }
 function extraPass(p) {
-  for (const q of QF) if (qf.has(q.k) && !q.f(p)) return false;
+  // filtros do mesmo grupo (g) são alternativas: basta cumprir um (ex.: "2 WC" ou "Espaço para 2.º WC").
+  // filtros de coisas diferentes somam-se: tem de cumprir todos.
+  const grupos = {};
+  for (const q of QF) if (qf.has(q.k)) (grupos[q.g || q.k] = grupos[q.g || q.k] || []).push(q);
+  for (const qs of Object.values(grupos)) if (!qs.some(q => q.f(p))) return false;
   if (zonas.length && !zonas.some(z => inPoly(p.lat, p.lon, z))) return false;
   const di = $("f-dest").value;
   if (di !== "" && locais[+di] && travelMin(p, locais[+di], $("f-tmodo").value) > (+$("f-tmax").value || 999)) return false;
