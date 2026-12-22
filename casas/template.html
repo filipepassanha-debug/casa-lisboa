@@ -927,10 +927,14 @@ function juntarPrecos(evs) {
   return out.filter(e => e[2] !== "preco" || e[3][0] !== e[3][1]);
 }
 // Novidades (Filipe 2026-12-21): só casas à venda, e só o que é bom: casas novas, que voltaram ao mercado, ou que baixaram
-const boaNovidade = e => e[2] === "novo" || e[2] === "reativado" || (e[2] === "preco" && e[3] && e[3][1] < e[3][0]);
+// "novo" só conta se a casa era mesmo desconhecida (não é novidade a mesma casa aparecer noutro site)
+// e se o anúncio não estava já à venda há mais de 30 dias (anúncio antigo que só agora apanhámos)
+const casaNova = (e, p) => (new Date(e[0]) - new Date(p.first_seen)) / 864e5 < 1 &&
+  !(p.published_at && (new Date(e[0]) - new Date(p.published_at)) / 864e5 > 30);
+const boaNovidade = (e, p) => (e[2] === "novo" && casaNova(e, p)) || e[2] === "reativado" || (e[2] === "preco" && e[3] && e[3][1] < e[3][0]);
 const entrouOrc = e => e[2] === "preco" && e[3] && e[3][0] > D.orcamento && e[3][1] <= D.orcamento;
 const feedEvents = () => D.imoveis.filter(p => p.status === "ativo" && (!p.rejeitado || (marks[p.id] || {}).favorito) && extraPass(p))
-  .flatMap(p => juntarPrecos(p.novidades || []).filter(boaNovidade).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
+  .flatMap(p => juntarPrecos(p.novidades || []).filter(e => boaNovidade(e, p)).map(e => ({p, e}))).sort((a, b) => a.e[0] < b.e[0] ? 1 : -1);
 const novSince = () => feedEvents().filter(x => +new Date(x.e[0]) > LAST_VISIT).length;
 let feedSort = localStorage.getItem("tilo-feed-ordem") || "score";
 const feedSortHtml = () => `<div class="fsort"><button data-fsort="score" class="${feedSort === "score" ? "on" : ""}">Melhor pontuação</button><button data-fsort="data" class="${feedSort !== "score" ? "on" : ""}">Mais recentes</button></div>`;
@@ -1030,7 +1034,7 @@ function adsHtml(p) {
   const act = p.anuncios.filter(a => a.status !== "retirado" && a.price), min = act.length ? Math.min(...act.map(a => a.price)) : null;
   return [...p.anuncios].sort((a, b) => (a.price || 1e12) - (b.price || 1e12)).map(a => {
     const note = a.status === "retirado" ? "Retirado" : act.length > 1 && a.price === min ? "Mais barato" : act.length > 1 && a.price ? "+" + eur(a.price - min) : "";
-    return `<li><div><a href="${esc(a.url)}" target="_blank" rel="noopener" class="lnk">${SRC[a.source] || esc(a.source)}</a>${note ? `<span class="h">${note}</span>` : ""}</div><b>${eur(a.price)}</b></li>`;
+    return `<li><div><a href="${esc(a.url)}" target="_blank" rel="noopener" class="lnk">${SRC[a.source] || esc(a.source)}</a>${p.anuncios.length > 1 && p.fotos_de && p.fotos_de.url === a.url ? " (fotos daqui)" : ""}${note ? `<span class="h">${note}</span>` : ""}</div><b>${eur(a.price)}</b></li>`;
   }).join("");
 }
 
@@ -1146,7 +1150,10 @@ function openFicha(p, push = true) {
   $("ficha-body").innerHTML = detail(p);
   $("ficha-body").scrollTop = 0;
   $("ficha-fav").classList.toggle("on", !!(marks[p.id] || {}).favorito);
-  $("ficha-ver").href = p.anuncios[0] ? p.anuncios[0].url : "#";
+  // abre o anúncio de onde vêm as fotos que estão na ficha (Filipe 2026-12-22: fotos de um site e botão de outro confundia)
+  const orig = p.fotos_de && p.fotos_de.url ? p.fotos_de : p.anuncios[0];
+  $("ficha-ver").href = orig ? orig.url : "#";
+  $("ficha-ver").textContent = orig && p.anuncios.length > 1 ? `Ver anúncio no ${SRC[orig.source] || orig.source}` : "Ver anúncio original";
   $("ficha").classList.add("show");
   document.body.classList.add("com-ficha");
   if (push) history.pushState({ficha: p.id}, "");

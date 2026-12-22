@@ -114,7 +114,10 @@ def merge(group: list[dict]) -> dict:
                        _first(l["seller_type"] for l in act) or "",
         "agency": _first(l["agency"] for l in act) or "",
         "description": desc,
-        "photos": next((l["photos"] for l in act if len(l["photos"]) > 1), act[0]["photos"]),
+        # fotos do anúncio com mais fotos; guardamos de onde vêm para o botão abrir esse mesmo anúncio
+        "photos": max(act, key=lambda l: len(l["photos"]))["photos"],
+        "fotos_de": {"source": max(act, key=lambda l: len(l["photos"]))["source"],
+                     "url": max(act, key=lambda l: len(l["photos"]))["url"]},
         "floor_plan": any(l["floor_plan"] for l in act),
         "address": _first(l.get("address") for l in act) or "",
         "novidades": sorted((e for l in group for e in l.get("events", [])), key=lambda e: e[0], reverse=True),

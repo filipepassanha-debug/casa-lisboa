@@ -53,7 +53,11 @@ def main(out: str, owner: str = "") -> None:
                 antigo = (datetime.fromisoformat(ts[:19]) - pub).days > 30
             except ValueError:
                 pass
-            if kind == "novo" and p["score"] >= smin and not antigo:
+            try:   # a mesma casa a aparecer noutro site não é casa nova
+                ja_conhecida = (datetime.fromisoformat(ts[:19]) - datetime.fromisoformat(p["first_seen"][:19])).days >= 1
+            except ValueError:
+                ja_conhecida = False
+            if kind == "novo" and p["score"] >= smin and not antigo and not ja_conhecida:
                 novas.append(p)
             elif kind == "preco" and d and d[1] < d[0] and (fav or p["score"] >= smin - 10
                                                              or d[0] > data.get("orcamento", 10**9) >= d[1]):
