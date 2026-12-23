@@ -55,6 +55,11 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 
 /* cartão */
 .card { border-radius:var(--r); background:#fff; margin-bottom:20px; }
+/* entrada suave dos cartões ao descer a lista (estilo React Bits, sem React) */
+@media (prefers-reduced-motion: no-preference) {
+  .card.rv { opacity:0; transform:translateY(18px); transition:opacity .45s ease-out, transform .45s cubic-bezier(.2,.8,.3,1); }
+  .card.rv.in { opacity:1; transform:none; }
+}
 .card .hit { display:block; width:100%; text-align:left; border:0; padding:0; background:none; }
 .ph { position:relative; aspect-ratio:16/10; border-radius:var(--r); overflow:hidden; background:var(--soft); }
 .ph img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -1124,7 +1129,7 @@ function detail(p) {
     <div class="ph-wrap"><div class="gal">${(p.photos.length ? p.photos : [""]).slice(0, 30).map((u, i) => u ? `<img loading="lazy" src="${esc(u)}" alt="" data-lb="fotos" data-i="${i}">` : `<div class="noph"></div>`).join("")}</div>
       ${(p.plans || []).length ? `<button class="plans-btn" data-lb="plantas" data-i="0"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M3 3h18v18H3zM3 12h8M11 3v13M15 12h6"/></svg>${p.plans.length > 1 ? p.plans.length + " plantas" : "Planta"}</button>` : ""}</div>
     <div class="fbody">
-    <div class="l1"><span class="price big">${eur(p.price)}</span><span class="score inl ${p.score >= 70 ? "hi" : ""}">${Math.round(p.score)} pontos</span></div>
+    <div class="l1"><span class="price big">${eur(p.price)}</span><span class="score inl ${p.score >= 70 ? "hi" : ""}" data-conta="${Math.round(p.score)}">${Math.round(p.score)} pontos</span></div>
     <div class="where">${esc(whereLine(p) || "Lisboa")}</div>
     ${p.address_hint && !p.address ? `<div class="small" style="margin-top:0">Rua referida no texto do anúncio. Confirma com o vendedor.</div>` : ""}
     <div class="specs">${esc(metroLine(p))}</div>
@@ -1187,6 +1192,7 @@ function openFicha(p, push = true) {
   fichaP = p;
   if (!(marks[p.id] || {}).visto) { marks[p.id] = {...(marks[p.id] || {}), visto: Date.now()}; saveMarks(); if (cores === "estado") drawMap(lastXs); }
   $("ficha-body").innerHTML = detail(p);
+  { const sc = $("ficha-body").querySelector("[data-conta]"); if (sc) contar(sc, +sc.dataset.conta); }
   $("ficha-body").scrollTop = 0;
   $("ficha-fav").classList.toggle("on", !!(marks[p.id] || {}).favorito);
   // abre o anúncio de onde vêm as fotos que estão na ficha (Filipe 2026-12-22: fotos de um site e botão de outro confundia)
@@ -1266,10 +1272,27 @@ function showPaged(head, items, empty) {
   $("list").innerHTML = head + (items.length ? "" : empty) + `<div id="more" style="height:1px"></div>`;
   morePage();
 }
+// os cartões aparecem com um movimento leve quando entram no ecrã (um só observador, leve no iPhone)
+const revObs = "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches ?
+  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); revObs.unobserve(e.target); } }),
+    {rootMargin: "0px 0px -6% 0px"}) : null;
+function revelar() {
+  if (!revObs) return;
+  document.querySelectorAll("#list .card:not(.rv)").forEach(c => { c.classList.add("rv"); revObs.observe(c); });
+}
+// a pontuação sobe de 0 até ao valor quando se abre uma casa
+function contar(el, alvo, ms = 700) {
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const t0 = performance.now();
+  const passo = t => { const k = Math.min(1, (t - t0) / ms), v = Math.round(alvo * (1 - Math.pow(1 - k, 3)));
+    el.textContent = v + " pontos"; if (k < 1) requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
 function morePage() {
   const m = $("more"); if (!m || pageN >= pageItems.length) return;
   m.insertAdjacentHTML("beforebegin", pageItems.slice(pageN, pageN + 20).map(x => typeof x === "function" ? x() : x).join(""));
   pageN += 20;
+  revelar();
 }
 function nearEnd() {
   const m = $("more"); if (!m || pageN >= pageItems.length) return;
