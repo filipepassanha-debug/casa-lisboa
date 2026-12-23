@@ -87,7 +87,7 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 @keyframes fav-ring { 0% { transform:scale(.6); opacity:.7; } 100% { transform:scale(1.6); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .fav.pop svg, .fav.pop::after, #boot .tile i { animation:none !important; } }
 /* ecrã de arranque: o azulejo da Tilo com os cantos a "respirar" enquanto as casas carregam */
-#boot { position:fixed; inset:0; z-index:9999; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+#boot { position:fixed; inset:0; z-index:9999; background:#fff url(ruas.svg) center / cover no-repeat; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
   transition:opacity .35s; }
 #boot.out { opacity:0; pointer-events:none; }
 #boot .tile { position:relative; width:84px; height:84px; border-radius:18px; background:#000; overflow:hidden; }
@@ -96,7 +96,8 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 #boot .tile i:nth-child(2) { left:-2px; top:-2px; } #boot .tile i:nth-child(3) { right:-2px; top:-2px; animation-delay:.15s; }
 #boot .tile i:nth-child(4) { right:-2px; bottom:-2px; animation-delay:.3s; } #boot .tile i:nth-child(5) { left:-2px; bottom:-2px; animation-delay:.45s; }
 #boot .tile svg { position:absolute; left:30px; top:30px; width:24px; height:24px; }
-#boot p { margin:0; font-size:14px; font-weight:600; color:#6b6b6b; letter-spacing:.01em; }
+#boot small { position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); font-size:10px; color:#9a9a9a; }
+#boot p { margin:0; background:rgba(255,255,255,.85); padding:2px 8px; border-radius:6px; font-size:14px; font-weight:600; color:#6b6b6b; letter-spacing:.01em; }
 @keyframes boot-c { 0%, 100% { transform:scale(1); } 50% { transform:scale(1.35); } }
 .body { padding:12px 2px 0; }
 .l1 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
@@ -374,7 +375,7 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
 </head>
 <body>
 <div id="boot" aria-live="polite"><div class="tile"><b></b><i></i><i></i><i></i><i></i>
-  <svg viewBox="0 0 24 24"><path d="M3 22V11L12 3L21 11V22Z" fill="#000"/><rect x="10" y="15" width="4" height="7" fill="#fff"/></svg></div><p>A carregar casas…</p></div>
+  <svg viewBox="0 0 24 24"><path d="M3 22V11L12 3L21 11V22Z" fill="#000"/><rect x="10" y="15" width="4" height="7" fill="#fff"/></svg></div><p>A carregar casas…</p><small>Ruas © OpenStreetMap</small></div>
 <script>/* nunca deixar o ecrã de arranque preso se algo falhar */
 (function () { const off = () => { const b = document.getElementById("boot"); if (b) b.remove(); };
   setTimeout(off, 10000); window.addEventListener("error", off); })();</script>

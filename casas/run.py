@@ -133,6 +133,11 @@ def main(argv=None):
         except Exception as e:
             print(f"  aviso: pontos de interesse: {e}", file=sys.stderr)
         try:
+            from . import ruas
+            ruas.refresh()
+        except Exception as e:
+            print(f"  aviso: ruas de Lisboa: {e}", file=sys.stderr)
+        try:
             from . import ine
             ine.refresh()
         except Exception as e:
