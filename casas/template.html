@@ -75,6 +75,24 @@ main { display:grid; grid-template-columns:minmax(0, 520px) minmax(0, 1fr); heig
 .fav { position:absolute; right:10px; top:10px; width:40px; height:40px; border-radius:20px; border:0; background:rgba(255,255,255,.95);
        display:flex; align-items:center; justify-content:center; box-shadow:0 1px 6px rgba(0,0,0,.15); }
 .fav.on svg { fill:var(--ink); }
+.fav { overflow:visible; }
+.fav.pop svg { animation:fav-pop .45s cubic-bezier(.3,1.6,.5,1); }
+.fav.pop::after { content:""; position:absolute; inset:0; border-radius:50%; border:2px solid var(--ink); animation:fav-ring .5s ease-out forwards; pointer-events:none; }
+@keyframes fav-pop { 0% { transform:scale(1); } 30% { transform:scale(.7); } 65% { transform:scale(1.3); } 100% { transform:scale(1); } }
+@keyframes fav-ring { 0% { transform:scale(.6); opacity:.7; } 100% { transform:scale(1.6); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .fav.pop svg, .fav.pop::after, #boot .tile i { animation:none !important; } }
+/* ecrã de arranque: o azulejo da Tilo com os cantos a "respirar" enquanto as casas carregam */
+#boot { position:fixed; inset:0; z-index:9999; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+  transition:opacity .35s; }
+#boot.out { opacity:0; pointer-events:none; }
+#boot .tile { position:relative; width:84px; height:84px; border-radius:18px; background:#000; overflow:hidden; }
+#boot .tile b { position:absolute; left:12px; top:12px; width:60px; height:60px; border-radius:5px; background:#fff; }
+#boot .tile i { position:absolute; width:28px; height:28px; border-radius:50%; background:#000; animation:boot-c 1.2s ease-in-out infinite; }
+#boot .tile i:nth-child(2) { left:-2px; top:-2px; } #boot .tile i:nth-child(3) { right:-2px; top:-2px; animation-delay:.15s; }
+#boot .tile i:nth-child(4) { right:-2px; bottom:-2px; animation-delay:.3s; } #boot .tile i:nth-child(5) { left:-2px; bottom:-2px; animation-delay:.45s; }
+#boot .tile svg { position:absolute; left:30px; top:30px; width:24px; height:24px; }
+#boot p { margin:0; font-size:14px; font-weight:600; color:#6b6b6b; letter-spacing:.01em; }
+@keyframes boot-c { 0%, 100% { transform:scale(1); } 50% { transform:scale(1.35); } }
 .body { padding:12px 2px 0; }
 .l1 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
 .price { font-size:22px; font-weight:800; letter-spacing:-.02em; }
@@ -229,7 +247,12 @@ textarea.note { height:96px; padding:12px 14px; resize:vertical; line-height:1.4
 #qf { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-top:8px; padding-bottom:2px; }
 #qf::-webkit-scrollbar { display:none; }
 #qf button { flex:none; height:30px; padding:0 12px; border-radius:15px; border:1px solid var(--line); background:var(--soft); font-size:12px; font-weight:600; color:var(--ink); }
-#qf button.on { background:#fff; border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+#qf button { display:inline-flex; align-items:center; gap:0; transition:background .18s, color .18s, border-color .18s, gap .18s; }
+#qf button::before { content:""; width:0; height:8px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg) scale(0);
+  margin-top:-3px; transition:width .18s, transform .18s; }
+#qf button.on { background:var(--ink); border-color:var(--ink); color:#fff; gap:7px; }
+#qf button.on::before { width:4px; transform:rotate(45deg) scale(1); }
+#qf button:active, .chip:active { transform:scale(.96); }
 /* casas já vistas */
 .card.seen .ph { opacity:.55; }
 .card.seen .price { color:var(--mute); }
@@ -283,7 +306,14 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
 .field { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
 .field label { font-weight:600; }
 .field select, .field input[type=number] { height:40px; border:1px solid var(--line); border-radius:10px; padding:0 10px; background:#fff; font-size:16px; max-width:55%; }
-.field input[type=checkbox] { width:22px; height:22px; accent-color:var(--ink); }
+/* interruptores (estilo Uiverse, preto e branco): bola branca que desliza, fundo preto quando ligado */
+.field input[type=checkbox] { -webkit-appearance:none; appearance:none; flex:none; width:48px; height:28px; border-radius:14px; margin:0;
+  background:#d9d9d9; position:relative; cursor:pointer; transition:background .2s; }
+.field input[type=checkbox]::after { content:""; position:absolute; left:3px; top:3px; width:22px; height:22px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .22s cubic-bezier(.3,1.4,.6,1); }
+.field input[type=checkbox]:checked { background:var(--ink); }
+.field input[type=checkbox]:checked::after { transform:translateX(20px); }
+.field input[type=checkbox]:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .seg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); background:var(--soft); border-radius:12px; padding:3px; gap:3px; margin:8px 0; }
 .seg button { border:0; background:none; border-radius:9px; height:38px; font-size:13px; font-weight:600; color:var(--mute); }
 .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
@@ -338,6 +368,11 @@ body #picking { display:none; top:auto; bottom:calc(72px + env(safe-area-inset-b
 </style>
 </head>
 <body>
+<div id="boot" aria-live="polite"><div class="tile"><b></b><i></i><i></i><i></i><i></i>
+  <svg viewBox="0 0 24 24"><path d="M3 22V11L12 3L21 11V22Z" fill="#000"/><rect x="10" y="15" width="4" height="7" fill="#fff"/></svg></div><p>A carregar casas…</p></div>
+<script>/* nunca deixar o ecrã de arranque preso se algo falhar */
+(function () { const off = () => { const b = document.getElementById("boot"); if (b) b.remove(); };
+  setTimeout(off, 10000); window.addEventListener("error", off); })();</script>
 <header class="top" id="top">
   <div class="bar">
     <div class="brand"><img src="tilo-icon.svg" alt="">tilo</div>
@@ -1192,7 +1227,13 @@ function toggleMark(id, a) {
     if (ids.length > 3) { marks[ids[0]].comparar = 0; }
   } else { marks[id][a] = !marks[id][a]; marks[id]._t = Date.now(); }
   saveMarks(); updateCompareBar();
-  document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"] [data-act="${a}"], #ficha [data-act="${a}"]`).forEach(b => b.classList.toggle("on", marks[id][a]));
+  document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"] [data-act="${a}"], #ficha [data-act="${a}"]`).forEach(b => {
+    b.classList.toggle("on", !!marks[id][a]);
+    if (a === "favorito" && marks[id][a] && b.classList.contains("fav")) {   // pequena animação ao marcar favorita
+      b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+      b.addEventListener("animationend", () => b.classList.remove("pop"), {once: true});
+    }
+  });
 }
 $("ficha").addEventListener("click", e => {
   if (!fichaP) return;
@@ -1603,6 +1644,7 @@ drawLocaisMap();
 { const n = novSince(); if (n) $("chip-nov").textContent = `Novidades · ${n}`; }
 setTopH();
 render();
+requestAnimationFrame(() => { const b = $("boot"); if (b) { b.classList.add("out"); setTimeout(() => b.remove(), 400); } });
 updateCompareBar();
 }
 </script>
