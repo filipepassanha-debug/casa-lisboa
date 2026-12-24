@@ -4,6 +4,7 @@ from __future__ import annotations
 import html as htmlmod
 import json
 import re
+import time
 
 from ..models import Listing
 from .. import textinfo
@@ -33,7 +34,13 @@ def search(fetcher, cfg) -> list[Listing]:
     fetcher.pause = max(fetcher.pause, MIN_PAUSE)
     out, seen, page = [], set(), 1
     while page <= 60:
-        r = fetcher.get(f"{BASE}/comprar-apartamentos/{tips}/lisboa/?gp={max_price}&pn={page}")
+        url = f"{BASE}/comprar-apartamentos/{tips}/lisboa/?gp={max_price}&pn={page}"
+        r = fetcher.get(url)
+        for espera in (60, 120):   # o site trava ao fim de 3-4 páginas: esperar mais e continuar em vez de desistir
+            if r.status_code != 429 or not out:
+                break
+            time.sleep(espera)
+            r = fetcher.get(url)
         if r.status_code == 429 and out:
             LAST_INCOMPLETE = True
             break
